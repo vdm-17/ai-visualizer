@@ -1,0 +1,93 @@
+[project]
+name = "ai-visualizer"
+version = "0.1.0"
+description = "The utility for visualizing information based on a text description using AI."
+readme = "README.md"
+authors = [
+    { name = "vdm-17", email = "vasiliydolgih17m@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "bidict>=0.24.1",
+    "cssutils>=2.15.0",
+    "datamodel-code-generator>=0.102.0",
+    "keyring>=25.7.0",
+    "langcodes[data]>=3.5.1",
+    "mermaidx>=0.11.3",
+    "platformdirs>=4.14.8",
+    "pydantic>=2.14.3",
+    "pydantic-ai-slim[openai]>=2.71.0",
+    "tomli-w>=1.2.0",
+    "tqdm>=4.70.1",
+    "typer>=0.29.2",
+]
+
+[dependency-groups]
+test = [
+    "pytest>=9.1.1",
+]
+dev = [
+    {include-group = "test"},
+    "babel>=2.19.0",
+    "basedpyright>=1.39.3",
+    "prek>=0.3.12",
+    "pyinstaller>=6.22.3",
+    "python-dotenv>=1.2.2",
+    "ruff>=0.15.12",
+]
+
+[project.scripts]
+ai-visualizer = "ai_visualizer.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.18,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+package = true
+
+[tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+include = ["src", "tests", "scripts", "bundle", "installer"]
+exclude = ["**/__pycache__", "**/node_modules", "**/.*", ".venv", "build", "dist"]
+
+[tool.ruff]
+extend-exclude = ["tests/data"]
+line-length = 79
+
+[tool.ruff.lint]
+extend-select = ["E501", "I"]
+extend-ignore = ["PIE807", "UP046"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+[tool.datamodel-codegen]
+target-python-version = "3.13"
+formatters = ["ruff-check", "ruff-format"]
+enum-field-as-literal = "all"
+use-schema-description = true
+
+[tool.datamodel-codegen.profiles.api-config]
+input-model = "ai_visualizer.api.internal.config:VisualizerConfig"
+output = "src/ai_visualizer/api/config.py"
+output-model-type = "typing.TypedDict"
+custom_file_header = "\"\"\"Configuration.\"\"\""
+
+[tool.babel]
+[[tool.babel.mappings]]
+method = "python"
+pattern = "**.py"
+
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra", "-q", "--strict", "-m", "not paid"]
+testpaths = ["tests"]
+log_format = "%(asctime)s %(levelname)s %(message)s"
+log_date_format = "%Y-%m-%d %H:%M:%S"
+markers = [
+    "paid: requires llm api key",
+]

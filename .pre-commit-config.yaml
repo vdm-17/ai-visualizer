@@ -1,0 +1,18 @@
+repos:
+- repo: https://github.com/DetachHead/basedpyright-prek-mirror
+  rev: 1.40.1
+  hooks:
+    - id: basedpyright
+- repo: https://github.com/astral-sh/ruff-pre-commit
+  rev: v0.15.12
+  hooks:
+    - id: ruff-check
+      args: [ --fix ]
+    - id: ruff-format
+- repo: local
+  hooks:
+    - id: generate-config
+      name: generate config
+      language: system
+      entry: uv run scripts/generate_config.py
+      args: [ --force-error ]

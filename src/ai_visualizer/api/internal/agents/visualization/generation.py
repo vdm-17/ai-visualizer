@@ -1,0 +1,53 @@
+"""Mermaid generation."""
+
+from pydantic_ai import ModelSettings, RunContext
+
+from ai_visualizer.api.internal.settings import MermaidDiagramType
+from ai_visualizer.api.internal.utils import get_llm_model
+from ai_visualizer.models import Visualization
+
+from ..mermaid_generation import (
+    MERMAID_GENERATION_AGENT,
+    MermaidGenerationDependencies,
+)
+from .dependencies import Dependencies
+
+
+async def generate_visualization(
+    ctx: RunContext[Dependencies],
+    diagram_description: str,
+    diagram_type: MermaidDiagramType,
+) -> Visualization:
+    """
+    Generates visualization in accordance with the selected parameters.
+
+    Returns a detailed error traceback to the LLM if parsing fails,
+    enabling self-correction.
+    """
+
+    mermaid_generation_deps = MermaidGenerationDependencies(
+        quality=ctx.deps.quality,
+        lang=ctx.deps.lang,
+        diagram_type=diagram_type,
+        mermaid_correction_agent_config=ctx.deps.mermaid_correction_agent_config,
+        llm_provider=ctx.deps.llm_provider,
+    )
+
+    mermaid_generation_llm_model = get_llm_model(
+        ctx.deps.mermaid_generation_agent_config.llm_model,
+        ctx.deps.llm_provider,
+    )
+    mermaid_generation_llm_model_settings = ModelSettings(
+        thinking=ctx.deps.mermaid_generation_agent_config.thinking,
+        max_tokens=ctx.deps.mermaid_generation_agent_config.max_output_tokens,
+    )
+
+    agent_response = await MERMAID_GENERATION_AGENT.run(
+        diagram_description,
+        model=mermaid_generation_llm_model,
+        model_settings=mermaid_generation_llm_model_settings,
+        deps=mermaid_generation_deps,
+        usage=ctx.usage,
+    )
+
+    return Visualization(mermaid_code=agent_response.output)

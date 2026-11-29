@@ -1,0 +1,43 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    secrets:
+      - llm_api_key
+    environment:
+      LLM_API_KEY_FILE: /run/secrets/llm_api_key
+      CONFIG_FILE: /app/config.toml
+      OUTPUT_THEME_DIR: /app/output_themes
+      LOCALE_DIR: /app/locales
+    volumes:
+      - ${CONFIG_FILE:-./config.toml}:/app/config.toml:ro
+      - ${OUTPUT_THEME_DIR:-./output_themes}:/app/output_themes:ro
+      - ${LOCALE_DIR:-./locales}:/app/locales:ro
+      - ./data:/data:ro
+      - ./logs:/home/app/logs:rw
+      - ./output:/home/app/output:rw
+      - app-cache:/home/app/cache:rw
+  test:
+    profiles:
+      - test
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    secrets:
+      - test_llm_api_key
+    environment:
+      LLM_API_KEY_FILE: /run/secrets/test_llm_api_key
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./logs:/home/app/logs:rw
+      - ./output:/home/app/output:rw
+secrets:
+  llm_api_key:
+    file: ./secrets/llm_api_key.txt
+  test_llm_api_key:
+    file: ./secrets/test_llm_api_key.txt
+volumes:
+  app-cache:

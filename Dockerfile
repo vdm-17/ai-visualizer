@@ -1,0 +1,51 @@
+FROM python:3.14.0-slim-trixie AS base
+RUN groupadd -g 101 app \
+    && useradd -u 101 -g app --system -m -s /usr/sbin/nologin app \
+    && install -d -o app -g app /home/app/logs \
+    && install -d -o app -g app /home/app/output \
+    && install -d -o app -g app /home/app/cache
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    LOG_DIR="/home/app/logs" \
+    OUTPUT_DIR="/home/app/output" \
+    CACHE_DIR="/home/app/cache" \
+    TESSDATA_DIR="/home/app/tessdata"
+USER app
+
+FROM python:3.14.0-slim-trixie AS production-build
+COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /uvx /bin/
+ENV UV_PYTHON_DOWNLOADS=0 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_NO_DEV=1 \
+    UV_LINK_MODE=copy
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --all-extras --locked --no-editable --no-install-project
+COPY src/ src/
+COPY README.md .
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --all-extras --locked --no-editable
+
+FROM base AS production
+COPY --from=production-build /app/.venv/ /app/.venv/
+ENV PATH="/app/.venv/bin:$PATH"
+WORKDIR /data
+ENTRYPOINT ["ai-visualizer"]
+
+FROM base AS test
+COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /uvx /bin/
+ENV UV_PYTHON_DOWNLOADS=0 \
+    UV_COMPILE_BYTECODE=0 \
+    UV_NO_DEV=1 \
+    UV_LINK_MODE=copy
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --group test --all-extras --locked --no-install-project
+COPY src/ src/
+COPY README.md .
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --group test --all-extras --locked
+ENV PATH="/app/.venv/bin:$PATH"
+ENTRYPOINT ["pytest"]

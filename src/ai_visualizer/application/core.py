@@ -1,0 +1,140 @@
+"""Core."""
+
+import os
+from pathlib import Path, PurePath
+
+import pydantic_ai
+
+from ai_visualizer.api import Visualizer
+from ai_visualizer.api.config import (
+    AgentsConfig,
+    LLMAPIConfig,
+    MermaidCorrectionAgentConfig,
+    MermaidGenerationAgentConfig,
+    VisualizationAgentConfig,
+    VisualizerConfig,
+)
+from ai_visualizer.api.credentials import VisualizerCredentials
+from ai_visualizer.interaction import InteractionManagerBase, MessageType
+from ai_visualizer.settings import (
+    OutputFormat,
+    VisualizationQuality,
+)
+
+from .config import Config
+from .credentials import Credentials
+from .definitions import EnvVariable
+from .output_themes import OutputThemes
+from .settings import (
+    get_caching_settings,
+    get_rendering_settings,
+    get_visualization_settings,
+)
+
+
+class Application:
+    """Application."""
+
+    def __init__(
+        self,
+        interaction_manager: type[InteractionManagerBase],
+    ) -> None:
+        self._credentials = Credentials.load()
+        self._config = Config.load()
+        self._output_themes = OutputThemes.load()
+        self._interaction_manager = interaction_manager
+
+    def _get_visualizer(self) -> Visualizer:
+        """Returns visualizer."""
+
+        credentials = VisualizerCredentials(
+            llm_api_key=self._credentials.llm_api_key
+        )
+        config = VisualizerConfig(
+            llm_api=LLMAPIConfig(
+                provider=self._config.llm_api.provider.value,
+                base_url=self._config.llm_api.base_url,
+            ),
+            agents=AgentsConfig(
+                visualization=VisualizationAgentConfig(),
+                mermaid_generation=MermaidGenerationAgentConfig(),
+                mermaid_correction=MermaidCorrectionAgentConfig(),
+            ),
+        )
+
+        return Visualizer(credentials=credentials, config=config)
+
+    def _prepare_env(self) -> None:
+        """Prepares environment."""
+
+        pydantic_ai.BANNER_ENABLED = False
+
+    def visualize(
+        self,
+        description: str,
+        output_path: PurePath,
+        *,
+        output_format: OutputFormat | None,
+        output_theme_name: str | None,
+        quality: VisualizationQuality | None,
+        lang: str | None,
+        user_instructions: str | None,
+        use_cached_visualization: bool | None,
+        verbose: bool,
+        interactive: bool,
+    ) -> None:
+        """Visualizes information."""
+
+        if not output_path.is_absolute():
+            env_output_dir = os.getenv(EnvVariable.OUTPUT_DIR)
+
+            if env_output_dir:
+                output_path = Path(env_output_dir, output_path)
+
+        output_path = Path(output_path)
+
+        self._prepare_env()
+        visualizer = self._get_visualizer()
+
+        if verbose:
+            self._interaction_manager.print()
+            self._interaction_manager.print("Visualizing information...")
+
+        rendering_settings = get_rendering_settings(
+            output_format=output_format,
+            output_theme_name=output_theme_name,
+            output_themes=self._output_themes.all,
+            interaction_manager=self._interaction_manager,
+            interactive=interactive,
+        )
+        visualization_settings = get_visualization_settings(
+            quality=quality,
+            lang=lang,
+            user_instructions=user_instructions,
+            default_lang=self._config.interface.lang,
+            interaction_manager=self._interaction_manager,
+            interactive=interactive,
+        )
+        caching_settings = get_caching_settings(
+            use_cached_visualization=use_cached_visualization,
+            interaction_manager=self._interaction_manager,
+            interactive=interactive,
+        )
+
+        visualization = visualizer.visualize(
+            description,
+            visualization_settings=visualization_settings,
+            caching_settings=caching_settings,
+        )
+        visualizer.save_visualization(
+            visualization,
+            output_path,
+            rendering_settings=rendering_settings,
+        )
+
+        if verbose:
+            self._interaction_manager.print()
+            self._interaction_manager.print(
+                f"Visualization sucessfully saved at {output_path.resolve()}",
+                MessageType.SUCCESS,
+            )
