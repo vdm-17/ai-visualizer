@@ -61,10 +61,15 @@ class Visualizer:
         self,
         description: str,
         *,
-        visualization_settings: VisualizationSettings,
-        caching_settings: CachingSettings,
+        visualization_settings: VisualizationSettings | None = None,
+        caching_settings: CachingSettings | None = None,
     ) -> Visualization:
         """Visualizes information."""
+
+        visualization_settings = (
+            visualization_settings or VisualizationSettings()
+        )
+        caching_settings = caching_settings or CachingSettings()
 
         if caching_settings.use_cached_visualization and self.cache:
             visualization = self.cache.visualizations.get_visualization(
