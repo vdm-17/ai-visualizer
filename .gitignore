@@ -15,7 +15,7 @@ venv/
 .idea/
 
 /config-override.toml
-/output
+/output_themes
 /locales
 /secrets/
 /logs/

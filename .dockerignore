@@ -30,7 +30,7 @@ venv/
 
 /config.toml
 /config-override.toml
-/themes/
+/output_themes/
 /locales/
 /secrets/
 /logs/
