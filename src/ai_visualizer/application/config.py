@@ -38,15 +38,6 @@ class ConfigGenerationError(ConfigError):
     """Error: unable to generate config."""
 
 
-def get_config_path() -> Path:
-    """Returns config path."""
-
-    return Path(
-        os.getenv(EnvVariable.CONFIG_FILE)
-        or APP_DIRS.user_config_path / "config.toml"
-    )
-
-
 class InterfaceConfig(BaseModel):
     """Interface configuration."""
 
@@ -58,6 +49,7 @@ class Config(GeneralConfig):
 
     interface: InterfaceConfig = Field(default_factory=InterfaceConfig)
     disable_cache: bool = False
+    _save_path: Path | None = None
 
     @model_serializer
     def _serialize(self) -> dict[str, object]:
@@ -95,43 +87,45 @@ class Config(GeneralConfig):
 
         return tomli_w.dumps(self.model_dump())
 
-    def save(self, filename: Path) -> None:
+    def save(self, output_path: Path | None = None) -> None:
         """Saves config."""
+
+        output_path = output_path or self._save_path
+
+        if not output_path:
+            return
 
         config_toml = self.get_toml_text()
 
         try:
-            Path(filename).parent.mkdir(parents=True, exist_ok=True)
+            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
-            with open(filename, "w", encoding="utf-8") as f:
+            with open(output_path, "w", encoding="utf-8") as f:
                 f.write(config_toml)
         except OSError as e:
             raise ConfigSavingError from e
 
-    def dump(self) -> None:
-        """Dumps config."""
-
-        filename = get_config_path()
-        self.save(filename)
-
     @classmethod
     def load(
         cls,
-        filename: Path | None = None,
+        source_path: Path | None = None,
     ) -> Config:
         """Loads config."""
 
-        if not filename:
-            config_path = get_config_path()
+        if not source_path:
+            config_path = Path(
+                os.getenv(EnvVariable.CONFIG_FILE)
+                or APP_DIRS.user_config_path / "config.toml"
+            )
 
             if config_path.exists() and not config_path.is_dir():
-                filename = config_path
+                source_path = config_path
 
-        if not filename:
+        if not source_path:
             return Config()
 
         try:
-            with open(filename, "rb") as f:
+            with open(source_path, "rb") as f:
                 config = tomllib.load(f)
         except (OSError, tomllib.TOMLDecodeError) as e:
             raise ConfigLoadingError from e

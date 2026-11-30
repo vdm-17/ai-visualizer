@@ -64,8 +64,8 @@ class RenderingSettings:
 
     output_format: OutputFormat = OutputFormat.PDF
     output_theme_name: str = BuiltinOutputThemeName.CLASSIC
-    width: int = 1920
-    height: int = 1080
+    width: int | None = None
+    height: int | None = None
     scale: int | None = None
     background_color: str | None = None
 

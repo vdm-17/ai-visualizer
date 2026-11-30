@@ -25,7 +25,7 @@ def enable() -> None:
         config = Config.load()
         config.disable_cache = False
 
-        config.dump()
+        config.save()
     except ConfigError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)
@@ -52,7 +52,7 @@ def disable() -> None:
         config = Config.load()
         config.disable_cache = True
 
-        config.dump()
+        config.save()
     except ConfigError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)

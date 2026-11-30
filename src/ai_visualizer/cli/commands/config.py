@@ -69,7 +69,7 @@ def load(
 
     try:
         config = Config.load(filename)
-        config.dump()
+        config.save()
     except ConfigError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)

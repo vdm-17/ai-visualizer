@@ -4,18 +4,11 @@ import os
 from pathlib import Path, PurePath
 
 import pydantic_ai
+from interaction_models import InteractionManagerBase, MessageType
 
 from ai_visualizer.api import Visualizer
-from ai_visualizer.api.config import (
-    AgentsConfig,
-    LLMAPIConfig,
-    MermaidCorrectionAgentConfig,
-    MermaidGenerationAgentConfig,
-    VisualizationAgentConfig,
-    VisualizerConfig,
-)
+from ai_visualizer.api.config import VisualizerConfig
 from ai_visualizer.api.credentials import VisualizerCredentials
-from ai_visualizer.interaction import InteractionManagerBase, MessageType
 from ai_visualizer.settings import (
     OutputFormat,
     VisualizationQuality,
@@ -51,18 +44,42 @@ class Application:
             llm_api_key=self._credentials.llm_api_key
         )
         config = VisualizerConfig(
-            llm_api=LLMAPIConfig(
-                provider=self._config.llm_api.provider.value,
-                base_url=self._config.llm_api.base_url,
-            ),
-            agents=AgentsConfig(
-                visualization=VisualizationAgentConfig(),
-                mermaid_generation=MermaidGenerationAgentConfig(),
-                mermaid_correction=MermaidCorrectionAgentConfig(),
-            ),
+            llm_api={
+                "provider": self._config.llm_api.provider.value,
+                "base_url": self._config.llm_api.base_url,
+            },
+            agents={
+                "visualization": {
+                    "llm_model": self._config.agents.visualization.llm_model,
+                    "max_output_tokens": (
+                        self._config.agents.visualization.max_output_tokens
+                    ),
+                },
+                "mermaid_generation": {
+                    "llm_model": (
+                        self._config.agents.mermaid_generation.llm_model
+                    ),
+                    "max_output_tokens": (
+                        self._config.agents.mermaid_generation.max_output_tokens
+                    ),
+                },
+                "mermaid_correction": {
+                    "llm_model": (
+                        self._config.agents.mermaid_correction.llm_model
+                    ),
+                    "max_output_tokens": (
+                        self._config.agents.mermaid_correction.max_output_tokens
+                    ),
+                },
+            },
         )
 
-        return Visualizer(credentials=credentials, config=config)
+        return Visualizer(
+            credentials=credentials,
+            config=config,
+            output_themes=self._output_themes.custom,
+            interaction_manager=self._interaction_manager,
+        )
 
     def _prepare_env(self) -> None:
         """Prepares environment."""
@@ -96,10 +113,6 @@ class Application:
         self._prepare_env()
         visualizer = self._get_visualizer()
 
-        if verbose:
-            self._interaction_manager.print()
-            self._interaction_manager.print("Visualizing information...")
-
         rendering_settings = get_rendering_settings(
             output_format=output_format,
             output_theme_name=output_theme_name,
@@ -120,6 +133,10 @@ class Application:
             interaction_manager=self._interaction_manager,
             interactive=interactive,
         )
+
+        if verbose:
+            self._interaction_manager.print()
+            self._interaction_manager.print("Visualizing information...")
 
         visualization = visualizer.visualize(
             description,

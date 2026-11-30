@@ -38,7 +38,6 @@ async def generate_visualization(
         ctx.deps.llm_provider,
     )
     mermaid_generation_llm_model_settings = ModelSettings(
-        thinking=ctx.deps.mermaid_generation_agent_config.thinking,
         max_tokens=ctx.deps.mermaid_generation_agent_config.max_output_tokens,
     )
 

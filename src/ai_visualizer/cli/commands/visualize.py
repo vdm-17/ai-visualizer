@@ -117,7 +117,7 @@ def visualize(
         ),
     ] = True,
 ) -> None:
-    """Summarize command."""
+    """Visualize command."""
 
     from ai_visualizer.application import Application
     from ai_visualizer.cli.interaction import (

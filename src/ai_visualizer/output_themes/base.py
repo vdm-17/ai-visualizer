@@ -4,15 +4,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import ClassVar, cast
+from typing import ClassVar
 
-from cssutils import CSSParser  # pyright: ignore[reportMissingTypeStubs]
-from cssutils.css import (  # pyright: ignore[reportMissingTypeStubs]
-    CSSRule,
-    CSSRuleList,
-    CSSStyleDeclaration,
-    CSSStyleRule,
-)
+import tinycss2
 from pydantic import BaseModel
 
 from .errors import OutputThemesError
@@ -22,40 +16,74 @@ class CSSValidationError(OutputThemesError):
     """Error: invalid css."""
 
 
-def _parse_css_rules(css: str, css_class: str) -> str:
+def _parse_css_rules(css: str, target_selector: str) -> str:
     """Parses css rules."""
 
-    parser = CSSParser()
-
-    parsed_css = parser.parseString(css, encoding="utf-8")  # pyright: ignore[reportUnknownMemberType]
-    css_rules = cast(object, parsed_css.cssRules)  # pyright: ignore[reportUnknownMemberType]
-
-    if not isinstance(css_rules, CSSRuleList):
-        raise CSSValidationError
+    rules = tinycss2.parse_stylesheet(
+        css, skip_comments=True, skip_whitespace=True
+    )
 
     styles: list[str] = []
 
-    for rule in css_rules:  # pyright: ignore[reportUnknownVariableType]
-        if not isinstance(rule, CSSRule):
+    for rule in rules:
+        if rule.type == "error":
             raise CSSValidationError
-        if not isinstance(rule, CSSStyleRule):
+        if rule.type != "qualified-rule":
             continue
 
-        rule_selector = cast(object, rule.selectorText)  # pyright: ignore[reportUnknownMemberType]
-        if not isinstance(rule_selector, str):
-            raise CSSValidationError
-
-        if rule_selector != css_class:
+        selector = tinycss2.serialize(rule.prelude).strip()
+        if selector != target_selector:
             continue
 
-        rule_style = cast(object, rule.style)  # pyright: ignore[reportUnknownMemberType]
-        if not isinstance(rule_style, CSSStyleDeclaration):
-            raise CSSValidationError
-
-        rule_style_text = rule_style.getCssText()  # pyright: ignore[reportUnknownMemberType]
-        styles.append(rule_style_text)
+        declarations = tinycss2.parse_declaration_list(
+            rule.content, skip_comments=True, skip_whitespace=True
+        )
+        for decl in declarations:
+            if decl.type == "error":
+                raise CSSValidationError
+            if decl.type == "declaration":
+                styles.append(decl.serialize())
 
     return "\n".join(styles)
+
+
+def _parse_css_vars(
+    css: str,
+    target_selector: str,
+    target_prefix: str,
+) -> dict[str, str]:
+    """Parses css vars."""
+
+    full_prefix = f"--{target_prefix}-"
+
+    css_rules = tinycss2.parse_stylesheet(
+        css,
+        skip_comments=True,
+        skip_whitespace=True,
+    )
+
+    css_vars: dict[str, str] = {}
+
+    for rule in css_rules:
+        if rule.type != "qualified-rule":
+            continue
+
+        selector = tinycss2.serialize(rule.prelude).strip()
+
+        if selector != target_selector:
+            continue
+
+        for decl in tinycss2.parse_declaration_list(rule.content):
+            if decl.type != "declaration":
+                continue
+
+            name = decl.lower_name
+
+            if name.startswith(full_prefix):
+                value = tinycss2.serialize(decl.value).strip()
+                css_vars[name[len(full_prefix) :]] = value
+
+    return css_vars
 
 
 class OutputThemeBase(BaseModel, ABC):
@@ -105,10 +133,37 @@ class ThemeGroupBase(OutputThemeBase, ABC):
         return "\n\n".join(base_css, *subthemes_css)
 
 
+def _to_camel(name: str) -> str:
+    parts = name.split("-")
+    return parts[0] + "".join(p.capitalize() for p in parts[1:])
+
+
 class VisualizationTheme(OutputThemeBase):
-    """Text theme."""
+    """Visualization theme."""
 
     tag: ClassVar[str] = "visualization"
+
+    def get_mermaid_theme(self) -> str:
+        """Returns mermaid theme."""
+
+        css = self.get_css()
+        css_class = self.get_css_class()
+        prefix = "v"
+
+        css_vars = _parse_css_vars(css, css_class, prefix)
+
+        return css_vars.pop("theme", "base")
+
+    def get_mermaid_theme_vars(self) -> dict[str, str]:
+        """Returns mermaid theme variables."""
+
+        css = self.get_css()
+        css_class = self.get_css_class()
+        prefix = "v"
+
+        css_vars = _parse_css_vars(css, css_class, prefix)
+
+        return {_to_camel(k): v for k, v in css_vars.items()}
 
     @classmethod
     def validate_css(

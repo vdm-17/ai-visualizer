@@ -3,9 +3,9 @@
 from pathlib import PurePath
 
 import mermaidx  # pyright: ignore[reportMissingTypeStubs]
+from interaction_models import InteractionManagerBase
 from pydantic_ai import AgentRunError
 
-from ai_visualizer.interaction import InteractionManagerBase
 from ai_visualizer.output_themes.all import load_builtin_output_themes
 from ai_visualizer.output_themes.base import VisualizationTheme
 from ai_visualizer.settings import (
@@ -127,7 +127,11 @@ class Visualizer:
         try:
             diagram_base = mermaidx.render(  # pyright: ignore[reportUnknownMemberType]
                 visualization.mermaid_code,
-                css=output_theme.get_css(),
+                config={
+                    "theme": output_theme.get_mermaid_theme(),
+                    "themeVariables": output_theme.get_mermaid_theme_vars(),
+                    "themeCSS": output_theme.get_css(),
+                },
             )
         except Exception as e:
             raise VisualizationRenderingError from e

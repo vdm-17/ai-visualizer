@@ -13,9 +13,6 @@ class MermaidCorrectionAgentConfig(TypedDict):
     """
 
     llm_model: NotRequired[str]
-    thinking: NotRequired[
-        bool | Literal["minimal", "low", "medium", "high", "xhigh", "max"]
-    ]
     max_output_tokens: NotRequired[int]
 
 
@@ -25,9 +22,6 @@ class MermaidGenerationAgentConfig(TypedDict):
     """
 
     llm_model: NotRequired[str]
-    thinking: NotRequired[
-        bool | Literal["minimal", "low", "medium", "high", "xhigh", "max"]
-    ]
     max_output_tokens: NotRequired[int]
 
 
@@ -37,9 +31,6 @@ class VisualizationAgentConfig(TypedDict):
     """
 
     llm_model: NotRequired[str]
-    thinking: NotRequired[
-        bool | Literal["minimal", "low", "medium", "high", "xhigh", "max"]
-    ]
     max_output_tokens: NotRequired[int]
 
 

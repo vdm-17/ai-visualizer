@@ -1,31 +1,31 @@
 """Interaction with user."""
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from gettext import gettext as _
+from typing import Any
 
+from interaction_models import MessageType
 from tqdm import tqdm
 
-from ai_visualizer.interaction import (
-    InteractionManagerBase,
-    MessageType,
-    ProgressBarBase,
-)
 
-
-class ProgressBar(ProgressBarBase):
+class ProgressBar:
     """Progress bar."""
 
     def __init__(
         self,
-        items: Sequence[object] | None = None,
+        items: Iterable[Any] | None = None,
         *,
         total: int | None = None,
         description: str | None = None,
     ) -> None:
-        super().__init__(items, total=total, description=description)
+        if items and isinstance(items, Sequence):
+            total = len(items)
 
-        self._bar = tqdm(total=self._total, desc=self._description)
+        total = total or 0
+
+        self._items = items
+        self._bar = tqdm(total=total, desc=description)
 
     def update(self, step: int = 1) -> None:
         """Updates progress."""
@@ -38,8 +38,8 @@ class ProgressBar(ProgressBarBase):
         self._bar.close()
 
 
-class InteractionManager(InteractionManagerBase):
-    """Interaction manager"""
+class InteractionManager:
+    """Interaction manager."""
 
     @classmethod
     def print(
@@ -166,7 +166,7 @@ class InteractionManager(InteractionManagerBase):
     @classmethod
     def create_progress_bar(
         cls,
-        items: Sequence[object] | None = None,
+        items: Iterable[object] | None = None,
         *,
         total: int | None = None,
         description: str | None = None,

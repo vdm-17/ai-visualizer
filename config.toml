@@ -7,17 +7,14 @@ base_url = "https://api.openai.com/v1"
 
 [agents.visualization]
 llm_model = "gpt-5.2"
-thinking = "medium"
 max_output_tokens = 10000
 
 [agents.mermaid_generation]
 llm_model = "gpt-5.2"
-thinking = "medium"
 max_output_tokens = 10000
 
 [agents.mermaid_correction]
 llm_model = "gpt-5.2"
-thinking = "high"
 max_output_tokens = 10000
 
 [interface]

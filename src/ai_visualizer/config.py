@@ -5,7 +5,6 @@ from __future__ import annotations
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
-from pydantic_ai.settings import ThinkingLevel
 
 
 class LLMProviderName(StrEnum):
@@ -25,7 +24,6 @@ class VisualizationAgentConfig(BaseModel):
     """Visualization agent configuration."""
 
     llm_model: str = "gpt-5.2"
-    thinking: ThinkingLevel = "medium"
     max_output_tokens: int = 10000
 
 
@@ -33,7 +31,6 @@ class MermaidGenerationAgentConfig(BaseModel):
     """Mermaid generation agent configuration."""
 
     llm_model: str = "gpt-5.2"
-    thinking: ThinkingLevel = "medium"
     max_output_tokens: int = 10000
 
 
@@ -41,7 +38,6 @@ class MermaidCorrectionAgentConfig(BaseModel):
     """Mermaid correction agent configuration."""
 
     llm_model: str = "gpt-5.2"
-    thinking: ThinkingLevel = "high"
     max_output_tokens: int = 10000
 
 

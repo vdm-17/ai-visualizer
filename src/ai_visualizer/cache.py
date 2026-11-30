@@ -62,16 +62,16 @@ class CacheBaseUnitBase(CacheUnitBase):
     """Cache base unit base."""
 
     data: dict[str, str] = Field(default_factory=lambda: {})
-    output_path: Path | None = Field(default=None, exclude=True)
+    _save_path: Path | None = None
 
     def save(self) -> None:
         """Saves cache."""
 
-        if not self.output_path:
+        if not self._save_path:
             return
 
         try:
-            with open(self.output_path, "w", encoding="utf-8") as f:
+            with open(self._save_path, "w", encoding="utf-8") as f:
                 f.write(self.model_dump_json())
         except OSError as e:
             raise CacheLoadingError from e
@@ -79,11 +79,11 @@ class CacheBaseUnitBase(CacheUnitBase):
     def clear(self) -> None:
         """Clears cache."""
 
-        if not self.output_path:
+        if not self._save_path:
             return
 
         try:
-            os.remove(self.output_path)
+            os.remove(self._save_path)
         except OSError as e:
             raise CacheLoadingError from e
 
@@ -172,15 +172,15 @@ class VisualizationsCache(CacheBaseUnitBase):
         """Loads cache."""
 
         if not source_path:
-            return VisualizationsCache(output_path=source_path)
+            return VisualizationsCache(_save_path=source_path)
 
         try:
             with open(source_path, encoding="utf-8") as f:
                 cache = VisualizationsCache.model_validate_json(f.read())
         except OSError:
-            return VisualizationsCache(output_path=source_path)
+            return VisualizationsCache(_save_path=source_path)
 
-        cache.output_path = source_path
+        cache._save_path = source_path
 
         return cache
 

@@ -39,7 +39,7 @@ def get_output_theme_dir() -> Path:
 class OutputThemes(BaseModel):
     """Output themes."""
 
-    user: list[VisualizationTheme] = Field(default_factory=(lambda: []))
+    custom: list[VisualizationTheme] = Field(default_factory=(lambda: []))
 
     @property
     def builtin(self) -> list[VisualizationTheme]:
@@ -49,9 +49,9 @@ class OutputThemes(BaseModel):
 
     @property
     def all(self) -> list[VisualizationTheme]:
-        """Returns builtin themes."""
+        """Returns all themes."""
 
-        return [*self.builtin, *self.user]
+        return [*self.builtin, *self.custom]
 
     def save(self, dirname: Path, save_builtin: bool = False) -> None:
         """Saves theme."""
@@ -64,7 +64,7 @@ class OutputThemes(BaseModel):
         if save_builtin:
             saving_themes = self.all
         else:
-            saving_themes = self.user
+            saving_themes = self.custom
 
         for theme in saving_themes:
             theme_path = dirname / f"{theme.name}.css"
@@ -94,7 +94,7 @@ class OutputThemes(BaseModel):
             else:
                 theme_paths = []
 
-        source_themes: list[VisualizationTheme] = []
+        custom_themes: list[VisualizationTheme] = []
 
         for entry in theme_paths:
             if entry.is_dir() or entry.suffix != ".css":
@@ -109,6 +109,6 @@ class OutputThemes(BaseModel):
                 raise ThemesLoadingError from e
 
             theme = VisualizationTheme.validate_css(theme_css, theme_name)
-            source_themes.append(theme)
+            custom_themes.append(theme)
 
-        return OutputThemes(user=source_themes)
+        return OutputThemes(custom=custom_themes)

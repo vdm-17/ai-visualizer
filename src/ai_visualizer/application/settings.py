@@ -3,9 +3,9 @@
 from gettext import gettext as _
 
 from bidict import bidict
+from interaction_models import InteractionManagerBase, MessageType
 from langcodes import tag_is_valid
 
-from ai_visualizer.interaction import InteractionManagerBase, MessageType
 from ai_visualizer.output_themes.base import VisualizationTheme
 from ai_visualizer.settings import (
     CachingSettings,

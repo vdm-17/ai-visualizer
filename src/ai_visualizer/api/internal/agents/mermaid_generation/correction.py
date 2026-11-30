@@ -41,7 +41,6 @@ async def correct_output_mermaid(
         ctx.deps.llm_provider,
     )
     mermaid_correction_llm_model_settings = ModelSettings(
-        thinking=ctx.deps.mermaid_correction_agent_config.thinking,
         max_tokens=ctx.deps.mermaid_correction_agent_config.max_output_tokens,
     )
     mermaid_correction_deps = MermaidCorrectionDependencies(

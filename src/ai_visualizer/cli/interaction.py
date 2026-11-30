@@ -1,17 +1,13 @@
 """Interaction with user."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from gettext import gettext as _
+from typing import Any
 
+from interaction_models import MessageType
 from rich.console import Console
 from rich.progress import Progress, TaskID
 from rich.prompt import Confirm, Prompt
-
-from ai_visualizer.interaction import (
-    InteractionManagerBase,
-    MessageType,
-    ProgressBarBase,
-)
 
 from .definitions import THEME
 
@@ -19,7 +15,7 @@ _CONSOLE = Console(theme=THEME, tab_size=4)
 _STDERR_CONSOLE = Console(stderr=True, theme=THEME, tab_size=4)
 
 
-class ProgressBar(ProgressBarBase):
+class ProgressBar:
     """Progress bar."""
 
     _progress: Progress
@@ -27,19 +23,22 @@ class ProgressBar(ProgressBarBase):
 
     def __init__(
         self,
-        items: Sequence[object] | None = None,
+        items: Iterable[Any] | None = None,
         *,
         total: int | None = None,
         description: str | None = None,
     ) -> None:
-        super().__init__(items, total=total, description=description)
-
         _CONSOLE.print()
         self._progress = Progress(console=_CONSOLE)
         self._progress.start()
 
+        if items and isinstance(items, Sequence):
+            total = len(items)
+
+        total = total or 0
+
         self._task_id = self._progress.add_task(
-            total=self._total, description=(self._description or "")
+            total=total, description=(description or "")
         )
 
     def update(self, step: int = 1) -> None:
@@ -54,7 +53,7 @@ class ProgressBar(ProgressBarBase):
         self._progress.stop()
 
 
-class InteractionManager(InteractionManagerBase):
+class InteractionManager:
     """Interaction manager."""
 
     @classmethod
@@ -183,7 +182,7 @@ class InteractionManager(InteractionManagerBase):
     @classmethod
     def create_progress_bar(
         cls,
-        items: Sequence[object] | None = None,
+        items: Iterable[Any] | None = None,
         *,
         total: int | None = None,
         description: str | None = None,
