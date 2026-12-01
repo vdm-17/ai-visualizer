@@ -10,9 +10,7 @@ from .instructions import load_instructions
 def _get_model_settings(ctx: RunContext[Dependencies]) -> ModelSettings:
     """Returns llm model settings."""
 
-    return ModelSettings(
-        thinking=ctx.deps.quality.value,
-    )
+    return ModelSettings(thinking=ctx.deps.quality.value)
 
 
 AGENT = Agent(

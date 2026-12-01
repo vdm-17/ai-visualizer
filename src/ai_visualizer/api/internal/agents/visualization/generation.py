@@ -26,7 +26,6 @@ async def generate_visualization(
     """
 
     mermaid_generation_deps = MermaidGenerationDependencies(
-        quality=ctx.deps.quality,
         lang=ctx.deps.lang,
         diagram_type=diagram_type,
         mermaid_correction_agent_config=ctx.deps.mermaid_correction_agent_config,
@@ -38,6 +37,7 @@ async def generate_visualization(
         ctx.deps.llm_provider,
     )
     mermaid_generation_llm_model_settings = ModelSettings(
+        thinking=ctx.deps.mermaid_generation_agent_config.thinking_level,
         max_tokens=ctx.deps.mermaid_generation_agent_config.max_output_tokens,
     )
 

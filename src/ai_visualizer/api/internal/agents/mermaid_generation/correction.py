@@ -41,11 +41,10 @@ async def correct_output_mermaid(
         ctx.deps.llm_provider,
     )
     mermaid_correction_llm_model_settings = ModelSettings(
+        thinking=ctx.deps.mermaid_correction_agent_config.thinking_level,
         max_tokens=ctx.deps.mermaid_correction_agent_config.max_output_tokens,
     )
-    mermaid_correction_deps = MermaidCorrectionDependencies(
-        ctx.deps.quality, diagram_type
-    )
+    mermaid_correction_deps = MermaidCorrectionDependencies(diagram_type)
 
     try:
         agent_response = await MERMAID_CORRECTION_AGENT.run(

@@ -59,6 +59,9 @@ class Application:
                     "llm_model": (
                         self._config.agents.mermaid_generation.llm_model
                     ),
+                    "thinking_level": (
+                        self._config.agents.mermaid_generation.thinking_level
+                    ),
                     "max_output_tokens": (
                         self._config.agents.mermaid_generation.max_output_tokens
                     ),
@@ -66,6 +69,9 @@ class Application:
                 "mermaid_correction": {
                     "llm_model": (
                         self._config.agents.mermaid_correction.llm_model
+                    ),
+                    "thinking_level": (
+                        self._config.agents.mermaid_correction.thinking_level
                     ),
                     "max_output_tokens": (
                         self._config.agents.mermaid_correction.max_output_tokens

@@ -1,6 +1,6 @@
 """Agent."""
 
-from pydantic_ai import Agent, ModelRetry, ModelSettings, RunContext
+from pydantic_ai import Agent, ModelRetry, RunContext
 
 from ai_visualizer.api.internal.mermaid_doc import load_mermaid_doc
 from ai_visualizer.api.internal.mermaid_validation import (
@@ -10,14 +10,6 @@ from ai_visualizer.api.internal.mermaid_validation import (
 
 from .dependencies import Dependencies
 from .instructions import load_instructions
-
-
-def _get_model_settings(ctx: RunContext[Dependencies]) -> ModelSettings:
-    """Returns llm model settings."""
-
-    return ModelSettings(
-        thinking=ctx.deps.quality.value,
-    )
 
 
 def _validate_output_mermaid(mermaid_code: str) -> str:
@@ -34,7 +26,6 @@ AGENT = Agent(
     description="Corrects mermaid code",
     output_type=_validate_output_mermaid,
     deps_type=Dependencies,
-    model_settings=_get_model_settings,
 )
 
 
