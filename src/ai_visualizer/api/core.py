@@ -1,5 +1,6 @@
 """Core."""
 
+import asyncio
 from pathlib import PurePath
 
 import mermaidx  # pyright: ignore[reportMissingTypeStubs]
@@ -97,11 +98,13 @@ class Visualizer:
         )
 
         try:
-            agent_response = VISUALIZATION_AGENT.run_sync(
-                description,
-                model=visualization_agent_llm_model,
-                deps=visualization_deps,
-                instructions=visualization_settings.user_instructions,
+            agent_response = asyncio.run(
+                VISUALIZATION_AGENT.run(
+                    description,
+                    model=visualization_agent_llm_model,
+                    deps=visualization_deps,
+                    instructions=visualization_settings.user_instructions,
+                )
             )
         except AgentRunError as e:
             raise VisualizationError from e

@@ -1,9 +1,9 @@
 """Interaction with user."""
 
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from gettext import gettext as _
-from typing import Any
+from typing import Any, Self
 
 from interaction_models import MessageType
 from tqdm import tqdm
@@ -19,13 +19,21 @@ class ProgressBar:
         total: int | None = None,
         description: str | None = None,
     ) -> None:
-        if items and isinstance(items, Sequence):
-            total = len(items)
+        self._items = iter(items) if items else None
+        self._bar = tqdm(items, total=total, desc=description)
 
-        total = total or 0
+    def __iter__(self) -> Self:
+        return self
 
-        self._items = items
-        self._bar = tqdm(total=total, desc=description)
+    def __next__(self) -> Any:
+        try:
+            item = next(self._items) if self._items else None
+        except StopIteration:
+            self.close()
+            raise
+
+        self.update()
+        return item
 
     def update(self, step: int = 1) -> None:
         """Updates progress."""

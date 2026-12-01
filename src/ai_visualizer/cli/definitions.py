@@ -1,9 +1,8 @@
 """Definitions."""
 
+from interaction_models import MessageType
 from rich.style import Style
 from rich.theme import Theme
-
-from ai_visualizer.interaction import MessageType
 
 THEME = Theme(
     {

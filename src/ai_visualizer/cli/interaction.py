@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Sequence
 from gettext import gettext as _
-from typing import Any
+from typing import Any, Self
 
 from interaction_models import MessageType
 from rich.console import Console
@@ -35,11 +35,23 @@ class ProgressBar:
         if items and isinstance(items, Sequence):
             total = len(items)
 
-        total = total or 0
-
+        self._items = iter(items) if items else None
         self._task_id = self._progress.add_task(
             total=total, description=(description or "")
         )
+
+    def __iter__(self) -> Self:
+        return self
+
+    def __next__(self) -> Any:
+        try:
+            item = next(self._items) if self._items else None
+        except StopIteration:
+            self.close()
+            raise
+
+        self.update()
+        return item
 
     def update(self, step: int = 1) -> None:
         """Updates progress."""
