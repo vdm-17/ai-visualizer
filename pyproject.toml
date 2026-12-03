@@ -16,11 +16,13 @@ dependencies = [
     "platformdirs>=4.14.8",
     "pydantic>=2.14.3",
     "pydantic-ai-slim[openai]>=2.71.0",
-    "interaction-models @ https://github.com/vdm-17/interaction-models.git",
     "tinycss2>=1.5.1",
     "tomli-w>=1.2.0",
     "tqdm>=4.70.1",
     "typer>=0.29.2",
+    "aiofiles>=25.1.0",
+    "httpx2>=2.16.2",
+    "interaction-models",
 ]
 
 [dependency-groups]
@@ -46,6 +48,9 @@ build-backend = "uv_build"
 
 [tool.uv]
 package = true
+
+[tool.uv.sources]
+interaction-models = { git="https://github.com/vdm-17/interaction-models.git", rev = "c912ee42a8de908c10c1d4f51ae36bed39853730" }
 
 [tool.pyright]
 pythonVersion = "3.13"

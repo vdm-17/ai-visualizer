@@ -49,4 +49,7 @@ async def generate_visualization(
         usage=ctx.usage,
     )
 
-    return Visualization(mermaid_code=agent_response.output)
+    return Visualization(
+        title=ctx.deps.title,
+        mermaid_code=agent_response.output,
+    )

@@ -23,7 +23,7 @@ AGENT = Agent(
 
 
 @AGENT.instructions
-def _get_instructions() -> str:
+async def _get_instructions() -> str:
     """Returns agent instructions."""
 
-    return load_instructions()
+    return await load_instructions()

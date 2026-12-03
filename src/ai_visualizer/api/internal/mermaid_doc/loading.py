@@ -1,45 +1,43 @@
 """Loading."""
 
-from pathlib import Path
+import httpx2
 
 from ai_visualizer.api.internal.settings import MermaidDiagramType
 
-from .definitions import SOURCES_DIR
-from .errors import MermaidSyntaxDocsError
+from .definitions import DIAGRAM_SYNTAX_BASE_URL, GENERAL_SYNTAX_URL
 
 
-def _load_doc(tag: str, source_dir: Path = SOURCES_DIR) -> str:
-    """Loads documentation."""
-
-    source_path = source_dir / f"{tag}.md"
-
-    try:
-        with open(source_path, encoding="utf-8") as f:
-            return f.read()
-    except OSError as e:
-        raise MermaidSyntaxDocsError from e
-
-
-def _load_general_doc() -> str:
+async def _load_general_doc() -> str:
     """Loads general documentation."""
 
-    return _load_doc("general")
+    async with httpx2.AsyncClient() as client:
+        response = await client.get(GENERAL_SYNTAX_URL)
+
+    response.raise_for_status()
+
+    return response.content.decode()
 
 
-def _load_diagram_doc(diagram_type: MermaidDiagramType) -> str:
+async def _load_diagram_doc(diagram_type: MermaidDiagramType) -> str:
     """Loads diagram syntax documentation."""
 
-    source_dir = SOURCES_DIR / "diagram"
+    target_filename = f"{diagram_type}.md"
+    target_url = f"{DIAGRAM_SYNTAX_BASE_URL}/{target_filename}"
 
-    return _load_doc(diagram_type, source_dir)
+    async with httpx2.AsyncClient() as client:
+        response = await client.get(target_url)
+
+    response.raise_for_status()
+
+    return response.content.decode()
 
 
-def load_mermaid_doc(diagram_type: MermaidDiagramType) -> str:
+async def load_mermaid_doc(diagram_type: MermaidDiagramType) -> str:
     """Loads mermaid documentation."""
 
     items: list[str] = [
-        _load_general_doc(),
-        _load_diagram_doc(diagram_type),
+        await _load_general_doc(),
+        await _load_diagram_doc(diagram_type),
     ]
 
     return "\n\n".join(items)

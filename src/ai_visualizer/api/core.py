@@ -1,8 +1,9 @@
 """Core."""
 
 import asyncio
-from pathlib import PurePath
+from pathlib import Path, PurePath
 
+import aiofiles
 import mermaidx  # pyright: ignore[reportMissingTypeStubs]
 from interaction_models import InteractionManagerBase
 from pydantic_ai import AgentRunError
@@ -32,7 +33,11 @@ from .internal.agents.visualization import (
 )
 from .internal.config import VisualizerConfig as VisualizerInternalConfig
 from .internal.interaction import InteractionManager
-from .internal.utils import get_llm_model, get_llm_provider
+from .internal.utils import (
+    get_llm_model,
+    get_llm_provider,
+    prepare_output_path,
+)
 
 
 class Visualizer:
@@ -60,6 +65,7 @@ class Visualizer:
 
     async def visualize(
         self,
+        title: str,
         description: str,
         *,
         visualization_settings: VisualizationSettings | None = None,
@@ -92,6 +98,7 @@ class Visualizer:
         visualization_deps = VisualizationDependencies(
             quality=visualization_settings.quality,
             lang=visualization_settings.lang,
+            title=title,
             mermaid_generation_agent_config=self.config.agents.mermaid_generation,
             mermaid_correction_agent_config=self.config.agents.mermaid_correction,
             llm_provider=llm_provider,
@@ -120,6 +127,7 @@ class Visualizer:
 
     def visualize_sync(
         self,
+        title: str,
         description: str,
         *,
         visualization_settings: VisualizationSettings | None = None,
@@ -129,6 +137,7 @@ class Visualizer:
 
         return asyncio.run(
             self.visualize(
+                title,
                 description,
                 visualization_settings=visualization_settings,
                 caching_settings=caching_settings,
@@ -161,64 +170,104 @@ class Visualizer:
 
         match settings.output_format:
             case OutputFormat.SVG:
-                return diagram_base.svg()
+                try:
+                    return diagram_base.svg()
+                except Exception as e:
+                    raise VisualizationRenderingError from e
             case OutputFormat.JPG:
-                return diagram_base.jpg(
-                    width=settings.width,
-                    height=settings.height,
-                    scale=settings.scale,
-                    background=settings.background_color,
-                )
+                try:
+                    return diagram_base.jpg(
+                        width=settings.width,
+                        height=settings.height,
+                        scale=settings.scale,
+                        background=settings.background_color,
+                    )
+                except Exception as e:
+                    raise VisualizationRenderingError from e
             case OutputFormat.PNG:
-                return diagram_base.png(
-                    width=settings.width,
-                    height=settings.height,
-                    scale=settings.scale,
-                    background=settings.background_color,
-                )
+                try:
+                    return diagram_base.png(
+                        width=settings.width,
+                        height=settings.height,
+                        scale=settings.scale,
+                        background=settings.background_color,
+                    )
+                except Exception as e:
+                    raise VisualizationRenderingError from e
             case OutputFormat.BMP:
-                return diagram_base.bmp(
-                    width=settings.width,
-                    height=settings.height,
-                    scale=settings.scale,
-                    background=settings.background_color,
-                )
+                try:
+                    return diagram_base.bmp(
+                        width=settings.width,
+                        height=settings.height,
+                        scale=settings.scale,
+                        background=settings.background_color,
+                    )
+                except Exception as e:
+                    raise VisualizationRenderingError from e
             case OutputFormat.TGA:
-                return diagram_base.tga(
-                    width=settings.width,
-                    height=settings.height,
-                    scale=settings.scale,
-                    background=settings.background_color,
-                )
+                try:
+                    return diagram_base.tga(
+                        width=settings.width,
+                        height=settings.height,
+                        scale=settings.scale,
+                        background=settings.background_color,
+                    )
+                except Exception as e:
+                    raise VisualizationRenderingError from e
             case OutputFormat.PDF:
-                return diagram_base.pdf(
-                    width=settings.width,
-                    height=settings.height,
-                    scale=(settings.scale or 1),
-                    background=settings.background_color,
-                )
+                try:
+                    return diagram_base.pdf(
+                        width=settings.width,
+                        height=settings.height,
+                        scale=(settings.scale or 1),
+                        background=settings.background_color,
+                    )
+                except Exception as e:
+                    raise VisualizationRenderingError from e
 
-    def save_visualization(
+    async def save_visualization(
         self,
         visualization: Visualization,
-        output_path: str | PurePath,
+        output_dir: str | PurePath,
         *,
         rendering_settings: RenderingSettings,
-    ) -> None:
+    ) -> Path:
         """Saves visualization."""
 
         data = self.render_visualization(visualization, rendering_settings)
-
-        open_mode = "w"
-
-        if isinstance(data, bytes):
-            open_mode += "b"
-            encoding = None
-        else:
-            encoding = "utf-8"
+        output_path = prepare_output_path(
+            output_dir=Path(output_dir),
+            output_format=rendering_settings.output_format,
+            output_title=visualization.title,
+        )
 
         try:
-            with open(output_path, open_mode, encoding=encoding) as f:
-                f.write(data)
+            if isinstance(data, str):
+                async with aiofiles.open(
+                    output_path, "w", encoding="utf-8"
+                ) as f:
+                    await f.write(data)
+            else:
+                async with aiofiles.open(output_path, "wb") as f:
+                    await f.write(data)
         except OSError as e:
             raise VisualizationSavingError from e
+
+        return output_path
+
+    def save_visualization_sync(
+        self,
+        visualization: Visualization,
+        output_dir: str | PurePath,
+        *,
+        rendering_settings: RenderingSettings,
+    ) -> Path:
+        """Saves visualization."""
+
+        return asyncio.run(
+            self.save_visualization(
+                visualization,
+                output_dir,
+                rendering_settings=rendering_settings,
+            )
+        )

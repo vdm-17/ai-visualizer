@@ -15,7 +15,7 @@ AGENT = Agent(
 
 
 @AGENT.instructions
-def _get_instructions(ctx: RunContext[Dependencies]) -> str:
+async def _get_instructions(ctx: RunContext[Dependencies]) -> str:
     """Returns agent instructions."""
 
-    return load_instructions(ctx.deps.diagram_type, ctx.deps.lang)
+    return await load_instructions(ctx.deps.diagram_type, ctx.deps.lang)

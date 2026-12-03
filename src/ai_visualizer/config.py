@@ -24,24 +24,24 @@ class LLMAPIConfig(BaseModel):
 class VisualizationAgentConfig(BaseModel):
     """Visualization agent configuration."""
 
-    llm_model: str = "gpt-6.1-terra"
-    max_output_tokens: int = 10000
+    llm_model: str = "gpt-6-luna"
+    max_output_tokens: int = 4 * (10**4)
 
 
 class MermaidGenerationAgentConfig(BaseModel):
     """Mermaid generation agent configuration."""
 
-    llm_model: str = "gpt-6.1-terra"
-    thinking_level: ThinkingLevel = "medium"
-    max_output_tokens: int = 10000
+    llm_model: str = "gpt-6-luna"
+    thinking_level: ThinkingLevel = "low"
+    max_output_tokens: int = 2 * (10**4)
 
 
 class MermaidCorrectionAgentConfig(BaseModel):
     """Mermaid correction agent configuration."""
 
-    llm_model: str = "gpt-6.1-terra"
+    llm_model: str = "gpt-6-luna"
     thinking_level: ThinkingLevel = "medium"
-    max_output_tokens: int = 10000
+    max_output_tokens: int = 2 * (10**4)
 
 
 class AgentsConfig(BaseModel):

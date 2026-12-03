@@ -1,7 +1,7 @@
 """Core."""
 
 import os
-from pathlib import Path, PurePath
+from pathlib import Path
 
 import pydantic_ai
 from interaction_models import InteractionManagerBase, MessageType
@@ -94,8 +94,9 @@ class Application:
 
     def visualize(
         self,
+        title: str,
         description: str,
-        output_path: PurePath,
+        output_dir: Path | None,
         *,
         output_format: OutputFormat | None,
         output_theme_name: str | None,
@@ -108,13 +109,14 @@ class Application:
     ) -> None:
         """Visualizes information."""
 
-        if not output_path.is_absolute():
+        if not output_dir:
             env_output_dir = os.getenv(EnvVariable.OUTPUT_DIR)
 
             if env_output_dir:
-                output_path = Path(env_output_dir, output_path)
+                output_dir = Path(env_output_dir)
 
-        output_path = Path(output_path)
+        if not output_dir:
+            output_dir = Path()
 
         self._prepare_env()
         visualizer = self._get_visualizer()
@@ -144,14 +146,15 @@ class Application:
             self._interaction_manager.print()
             self._interaction_manager.print("Visualizing information...")
 
-        visualization = visualizer.visualize(
+        visualization = visualizer.visualize_sync(
+            title,
             description,
             visualization_settings=visualization_settings,
             caching_settings=caching_settings,
         )
-        visualizer.save_visualization(
+        output_path = visualizer.save_visualization_sync(
             visualization,
-            output_path,
+            output_dir,
             rendering_settings=rendering_settings,
         )
 

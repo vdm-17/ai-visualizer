@@ -17,6 +17,7 @@ class Dependencies:
 
     quality: VisualizationQuality
     lang: str
+    title: str
     mermaid_generation_agent_config: MermaidGenerationAgentConfig
     mermaid_correction_agent_config: MermaidCorrectionAgentConfig
     llm_provider: LLMProvider

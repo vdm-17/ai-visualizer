@@ -1,6 +1,4 @@
 """Definitions."""
 
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent
-SOURCES_DIR = ROOT_DIR / "sources"
+GENERAL_SYNTAX_URL = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid%4012.3.0/docs/intro/syntax-reference.md"
+DIAGRAM_SYNTAX_BASE_URL = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid%4012.3.0/docs/syntax"

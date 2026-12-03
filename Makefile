@@ -110,10 +110,6 @@ compile-locales:
 	@echo "Compiling locales..."
 	uv run scripts/compile_locales.py
 
-install-mermaid-doc:
-	@echo "Installing mermaid documentation..."
-	uv run scripts/install_mermaid_doc.py
-
 build-package:
 	@echo "Building python package..."
 	uv build

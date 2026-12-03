@@ -45,10 +45,13 @@ def _validate_output_theme(value: str | None) -> str | None:
 
 @app.callback(invoke_without_command=True, no_args_is_help=True)
 def visualize(
+    title: Annotated[str, Argument(help="Visualization title")],
     description: Annotated[
         str, Argument(help="Visualization text description")
     ],
-    output_path: Annotated[Path, Argument(help="Visualization output path")],
+    output_dir: Annotated[
+        Path | None, Argument(help="Visualization output directory")
+    ] = None,
     *,
     output_format: Annotated[
         OutputFormat | None,
@@ -130,8 +133,9 @@ def visualize(
         core = Application(interaction_manager=InteractionManager)
 
         core.visualize(
+            title,
             description,
-            output_path,
+            output_dir,
             user_instructions=user_instructions,
             output_format=output_format,
             output_theme_name=output_theme,

@@ -1,5 +1,7 @@
 """Small utils."""
 
+from pathlib import Path
+
 from openai import AsyncOpenAI
 from pydantic import SecretStr
 from pydantic_ai.models import Model as LLMModel
@@ -8,6 +10,17 @@ from pydantic_ai.providers import Provider as LLMProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from ai_visualizer.config import LLMAPIConfig, LLMProviderName
+from ai_visualizer.settings import OutputFormat
+
+from .errors import InternalError
+
+
+class UtilsError(InternalError):
+    """Utils error."""
+
+
+class OutputPathPreparationError(UtilsError):
+    """Error: unable to prepare output path."""
 
 
 def get_llm_provider(
@@ -29,3 +42,37 @@ def get_llm_model(model_name: str, provider: LLMProvider) -> LLMModel:
     """Returns llm model."""
 
     return infer_model(f"{provider.name}:{model_name}", lambda _: provider)
+
+
+def prepare_output_path(
+    *,
+    output_dir: Path,
+    output_format: OutputFormat,
+    output_title: str,
+) -> Path:
+    """Prepares output path."""
+
+    output_title.replace(" ", "-")
+    output_title = "".join(char for char in output_title if char.isalnum())
+
+    output_name = f"{output_title}-visualization"
+
+    copies_count = 0
+
+    while True:
+        copy_tag = f" ({copies_count})" if copies_count else ""
+        resolved_output_name = f"{output_name}{copy_tag}.{output_format}"
+
+        output_path = Path(output_dir, resolved_output_name)
+
+        if not output_path.exists():
+            break
+
+        copies_count += 1
+
+    try:
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise OutputPathPreparationError from e
+
+    return output_path
