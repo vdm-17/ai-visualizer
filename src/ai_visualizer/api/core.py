@@ -58,7 +58,7 @@ class Visualizer:
         self.cache = cache
         self.interaction_manager = interaction_manager or InteractionManager
 
-    def visualize(
+    async def visualize(
         self,
         description: str,
         *,
@@ -98,13 +98,11 @@ class Visualizer:
         )
 
         try:
-            agent_response = asyncio.run(
-                VISUALIZATION_AGENT.run(
-                    description,
-                    model=visualization_agent_llm_model,
-                    deps=visualization_deps,
-                    instructions=visualization_settings.user_instructions,
-                )
+            agent_response = await VISUALIZATION_AGENT.run(
+                description,
+                model=visualization_agent_llm_model,
+                deps=visualization_deps,
+                instructions=visualization_settings.user_instructions,
             )
         except AgentRunError as e:
             raise VisualizationError from e
@@ -119,6 +117,23 @@ class Visualizer:
             )
 
         return visualization
+
+    def visualize_sync(
+        self,
+        description: str,
+        *,
+        visualization_settings: VisualizationSettings | None = None,
+        caching_settings: CachingSettings | None = None,
+    ) -> Visualization:
+        """Visualizes information synchronously."""
+
+        return asyncio.run(
+            self.visualize(
+                description,
+                visualization_settings=visualization_settings,
+                caching_settings=caching_settings,
+            )
+        )
 
     def render_visualization(
         self,
