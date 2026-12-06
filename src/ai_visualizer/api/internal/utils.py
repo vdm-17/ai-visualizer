@@ -52,16 +52,16 @@ def prepare_output_path(
 ) -> Path:
     """Prepares output path."""
 
-    output_title.replace(" ", "-")
-    output_title = "".join(char for char in output_title if char.isalnum())
-
-    output_name = f"{output_title}-visualization"
+    output_title = output_title.replace(" ", "-")
+    output_title = "".join(
+        char for char in output_title if (char.isalnum() or char in {"-", "_"})
+    )
 
     copies_count = 0
 
     while True:
         copy_tag = f" ({copies_count})" if copies_count else ""
-        resolved_output_name = f"{output_name}{copy_tag}.{output_format}"
+        resolved_output_name = f"{output_title}{copy_tag}.{output_format}"
 
         output_path = Path(output_dir, resolved_output_name)
 

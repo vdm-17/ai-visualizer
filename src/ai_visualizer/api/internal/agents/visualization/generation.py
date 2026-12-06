@@ -1,5 +1,7 @@
 """Mermaid generation."""
 
+from gettext import gettext as _
+
 from pydantic_ai import ModelSettings, RunContext
 
 from ai_visualizer.api.internal.settings import MermaidDiagramType
@@ -30,6 +32,8 @@ async def generate_visualization(
         diagram_type=diagram_type,
         mermaid_correction_agent_config=ctx.deps.mermaid_correction_agent_config,
         llm_provider=ctx.deps.llm_provider,
+        interaction_manager=ctx.deps.interaction_manager,
+        show_progress=ctx.deps.show_progress,
     )
 
     mermaid_generation_llm_model = get_llm_model(
@@ -40,6 +44,10 @@ async def generate_visualization(
         thinking=ctx.deps.mermaid_generation_agent_config.thinking_level,
         max_tokens=ctx.deps.mermaid_generation_agent_config.max_output_tokens,
     )
+
+    if ctx.deps.show_progress:
+        ctx.deps.interaction_manager.print()
+        ctx.deps.interaction_manager.print(_("Generating mermaid code..."))
 
     agent_response = await MERMAID_GENERATION_AGENT.run(
         diagram_description,

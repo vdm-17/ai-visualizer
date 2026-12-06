@@ -1,5 +1,7 @@
 """Theme."""
 
+import aiofiles
+
 from ai_visualizer.output_themes.base import (
     CSSValidationError,
     VisualizationTheme,
@@ -10,12 +12,12 @@ from .definitions import CSS_PATH
 from .errors import ClassicThemeLoadingError
 
 
-def load_classic_theme() -> VisualizationTheme:
+async def load_classic_theme() -> VisualizationTheme:
     """Loads classic theme."""
 
     try:
-        with open(CSS_PATH, encoding="utf-8") as f:
-            _THEME_CSS = f.read()
+        async with aiofiles.open(CSS_PATH, encoding="utf-8") as f:
+            _THEME_CSS = await f.read()
     except OSError as e:
         raise ClassicThemeLoadingError from e
 

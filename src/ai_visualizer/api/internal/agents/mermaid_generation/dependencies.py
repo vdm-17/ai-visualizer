@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from interaction_models import InteractionManagerBase
 from pydantic_ai.providers import Provider
 
 from ai_visualizer.api.internal.settings import MermaidDiagramType
@@ -16,3 +17,5 @@ class Dependencies:
     lang: str
     mermaid_correction_agent_config: MermaidCorrectionAgentConfig
     llm_provider: Provider
+    interaction_manager: type[InteractionManagerBase]
+    show_progress: bool

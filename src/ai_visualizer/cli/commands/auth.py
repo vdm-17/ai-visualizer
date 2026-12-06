@@ -4,21 +4,37 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import Annotated
 
-import typer
+from cyclopts import App, Parameter
 
-app = typer.Typer(
+from ai_visualizer.cli.definitions import (
+    DEFAULT_PARAMS_GROUP,
+    HELP_COMMAND_DESCRIPTION,
+)
+
+APP = App(
     name="auth",
-    help=_("Authenticates to the LLM API."),
-    no_args_is_help=True,
+    help=_("Manages credentials"),
+    help_flags=None,
 )
 
 
-@app.command(help=_("Login to the application."))
-def login(
-    filename: Annotated[
+@APP.command(
+    name=["--help", "-h"],
+    group=DEFAULT_PARAMS_GROUP,
+    help=HELP_COMMAND_DESCRIPTION,
+)
+def help() -> None:
+    """Help command."""
+
+    APP.help_print()
+
+
+@APP.command(help=_("Setups credentials"))
+async def login(
+    source_path: Annotated[
         Path | None,
-        typer.Argument(
-            help="Path to a file with LLM API key",
+        Parameter(
+            help=_("Path to a source file"),
         ),
     ] = None,
 ) -> None:
@@ -36,8 +52,8 @@ def login(
     )
 
     try:
-        if filename:
-            credentials = Credentials.load(filename)
+        if source_path:
+            credentials = await Credentials.load(source_path)
         else:
             InteractionManager.print()
             llm_api_key = SecretStr(
@@ -48,21 +64,21 @@ def login(
             )
             credentials = Credentials(llm_api_key=llm_api_key)
 
-        credentials.save()
+        await credentials.save()
     except CredentialsError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)
-        raise typer.Exit(1)
+        raise SystemExit(1)
 
     InteractionManager.print()
     InteractionManager.print(
-        _("The authentication login successfully."),
+        _("Login successfully"),
         MessageType.SUCCESS,
     )
 
 
-@app.command(help=_("Logout from the application."))
-def logout() -> None:
+@APP.command(help=_("Clears credentials"))
+async def logout() -> None:
     """Logout command."""
 
     from ai_visualizer.application.credentials import (
@@ -75,14 +91,14 @@ def logout() -> None:
     )
 
     try:
-        Credentials.clear()
+        await Credentials.clear()
     except CredentialsError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)
-        raise typer.Exit(1)
+        raise SystemExit(1)
 
     InteractionManager.print()
     InteractionManager.print(
-        _("The authentication logout successfully."),
+        _("Logout successfully"),
         MessageType.SUCCESS,
     )

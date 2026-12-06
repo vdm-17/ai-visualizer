@@ -1,33 +1,50 @@
 """Visualize command."""
 
+import asyncio
 from gettext import gettext as _
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
+from cyclopts import App, Parameter
 from langcodes import tag_is_valid
-from typer import Argument, BadParameter, Exit, Option, Typer
 
+from ai_visualizer.cli.definitions import (
+    DEFAULT_PARAMS_GROUP,
+    HELP_COMMAND_DESCRIPTION,
+)
 from ai_visualizer.settings import (
     OutputFormat,
     VisualizationQuality,
 )
 
-app = Typer(
+APP = App(
     name="visualize",
-    help=_("Visualizes information by text description."),
+    help=_("Visualizes information by text description"),
+    help_flags=None,
 )
 
 
-def _validate_lang(value: str | None) -> str | None:
+@APP.command(
+    name=["--help", "-h"],
+    group=DEFAULT_PARAMS_GROUP,
+    help=HELP_COMMAND_DESCRIPTION,
+)
+def help() -> None:
+    """Help command."""
+
+    APP.help_print()
+
+
+def _validate_lang(_type: Any, value: Any) -> str | None:
     """Validates lang."""
 
     if isinstance(value, str) and not tag_is_valid(value):
-        raise BadParameter("Invalid lang")
+        raise ValueError("Invalid lang")
 
     return value
 
 
-def _validate_output_theme(value: str | None) -> str | None:
+def _validate_output_theme(type_: Any, value: Any) -> str | None:
     """Validates output theme."""
 
     if value is None:
@@ -35,87 +52,83 @@ def _validate_output_theme(value: str | None) -> str | None:
 
     from ai_visualizer.application.output_themes import OutputThemes
 
-    available_themes = [theme.name for theme in OutputThemes.load().all]
+    output_themes = asyncio.run(OutputThemes.load())
+    available_themes = [theme.name for theme in output_themes.all]
 
     if value not in available_themes:
-        raise BadParameter("Theme not available")
+        raise ValueError("Theme not available")
 
     return value
 
 
-@app.callback(invoke_without_command=True, no_args_is_help=True)
-def visualize(
-    title: Annotated[str, Argument(help="Visualization title")],
+@APP.default
+async def visualize(
+    title: Annotated[str, Parameter(help="Visualization title")],
     description: Annotated[
-        str, Argument(help="Visualization text description")
+        str, Parameter(help="Visualization text description")
     ],
     output_dir: Annotated[
-        Path | None, Argument(help="Visualization output directory")
+        Path | None, Parameter(help="Path to an output directory")
     ] = None,
     *,
     output_format: Annotated[
         OutputFormat | None,
-        Option(
-            "--output-format",
-            "-of",
+        Parameter(
+            ["--output-format", "-of"],
             help=_("Output format"),
         ),
     ] = None,
     output_theme: Annotated[
         str | None,
-        Option(
-            "--output-theme",
-            "-ot",
-            callback=_validate_output_theme,
+        Parameter(
+            ["--output-theme", "-ot"],
+            validator=_validate_output_theme,
             help=_("Output theme"),
         ),
     ] = None,
     quality: Annotated[
         VisualizationQuality | None,
-        Option(
-            "--quality",
-            "-q",
+        Parameter(
+            ["--quality", "-q"],
             help=_("Visualization quality"),
         ),
     ] = None,
     lang: Annotated[
         str | None,
-        Option(
-            "--lang",
-            "-l",
-            callback=_validate_lang,
+        Parameter(
+            ["--lang", "-l"],
+            validator=_validate_lang,
             help=_("Visualization lang"),
         ),
     ] = None,
     use_cached_visualization: Annotated[
         bool | None,
-        Option(
-            "--use-cached-visualization/--discard-cached-visualization",
-            "-ucv/-dcv",
-            help=_("Use cached summary"),
+        Parameter(
+            ["--use-cached-visualization", "-ucv"],
+            negative=["--discard-cached-visualization", "-dcv"],
+            help=_("Use cached visualization"),
         ),
     ] = None,
     user_instructions: Annotated[
         str | None,
-        Option(
-            "--user-instructions",
-            "-ui",
+        Parameter(
+            ["--user-instructions", "-ui"],
             help=_("User instructions"),
         ),
     ] = None,
     verbose: Annotated[
         bool,
-        Option(
-            "--verbose/--no-verbose",
-            "-v/-nv",
+        Parameter(
+            ["--verbose", "-v"],
+            negative=["--no-verbose", "-nv"],
             help=_("Verbose mode"),
         ),
     ] = True,
     interactive: Annotated[
         bool,
-        Option(
-            "--interactive/--no-interactive",
-            "-i/-ni",
+        Parameter(
+            ["--interactive", "-i"],
+            negative=["--no-interactive", "-ni"],
             help=_("Interactive mode"),
         ),
     ] = True,
@@ -130,9 +143,9 @@ def visualize(
     from ai_visualizer.errors import AIVisualizerError
 
     try:
-        core = Application(interaction_manager=InteractionManager)
+        core = await Application.load(InteractionManager)
 
-        core.visualize(
+        await core.visualize(
             title,
             description,
             output_dir,
@@ -148,4 +161,4 @@ def visualize(
     except AIVisualizerError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)
-        raise Exit(1)
+        raise SystemExit(1)

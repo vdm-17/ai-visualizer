@@ -20,16 +20,19 @@ class EnvVariable(StrEnum):
     TESSDATA_DIR = "TESSDATA_DIR"
 
 
-DEFAULT_LOCALE = "en"
-
 APP_NAME = "ai-visualizer"
-APP_DESCRIPTION = _(
-    "The utility for visualizing an information by a text "
-    "description using AI."
-)
 APP_DIRS = PlatformDirs(
     appname=APP_NAME,
     appauthor=False,
     opinion=True,
     ensure_exists=True,
 )
+
+
+def get_app_description() -> str:
+    """Returns application description."""
+
+    return _(
+        "The utility for visualizing an information by a text "
+        "description using AI."
+    )

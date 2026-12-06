@@ -11,8 +11,8 @@ from rich.prompt import Confirm, Prompt
 
 from .definitions import THEME
 
-_CONSOLE = Console(theme=THEME, tab_size=4)
-_STDERR_CONSOLE = Console(stderr=True, theme=THEME, tab_size=4)
+CONSOLE = Console(theme=THEME, tab_size=4)
+ERROR_CONSOLE = Console(stderr=True, theme=THEME, tab_size=4)
 
 
 class ProgressBar:
@@ -28,8 +28,8 @@ class ProgressBar:
         total: int | None = None,
         description: str | None = None,
     ) -> None:
-        _CONSOLE.print()
-        self._progress = Progress(console=_CONSOLE)
+        CONSOLE.print()
+        self._progress = Progress(console=ERROR_CONSOLE)
         self._progress.start()
 
         if items and isinstance(items, Sequence):
@@ -84,13 +84,13 @@ class InteractionManager:
             end = "\n"
 
         if message_type in {MessageType.WARNING, MessageType.ERROR}:
-            _STDERR_CONSOLE.print(message, style=message_type, end=end)
+            ERROR_CONSOLE.print(message, style=message_type, end=end)
         else:
             message_style = (
                 message_type if message_type != MessageType.DEFAULT else None
             )
 
-            _CONSOLE.print(message, style=message_style, end=end)
+            CONSOLE.print(message, style=message_style, end=end)
 
     @classmethod
     def input(
@@ -112,14 +112,14 @@ class InteractionManager:
                 choices=choices,
                 default=default,
                 password=password,
-                console=_CONSOLE,
+                console=CONSOLE,
             )
         else:
             selected_value = Prompt.ask(
                 prompt,
                 choices=choices,
                 password=password,
-                console=_CONSOLE,
+                console=CONSOLE,
             )
 
         return selected_value
@@ -187,9 +187,9 @@ class InteractionManager:
             prompt = ""
 
         if default is None:
-            return Confirm.ask(prompt, console=_CONSOLE)
+            return Confirm.ask(prompt, console=CONSOLE)
         else:
-            return Confirm.ask(prompt, default=default, console=_CONSOLE)
+            return Confirm.ask(prompt, default=default, console=CONSOLE)
 
     @classmethod
     def create_progress_bar(

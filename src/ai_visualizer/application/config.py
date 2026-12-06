@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 from typing import cast
 
+import aiofiles
 import tomli_w
 from pydantic import (
     BaseModel,
@@ -38,6 +39,15 @@ class ConfigGenerationError(ConfigError):
     """Error: unable to generate config."""
 
 
+def _get_source_path() -> Path:
+    """Returns path to the source."""
+
+    return Path(
+        os.getenv(EnvVariable.CONFIG_FILE)
+        or APP_DIRS.user_config_path / "config.toml"
+    )
+
+
 class InterfaceConfig(BaseModel):
     """Interface configuration."""
 
@@ -49,7 +59,40 @@ class Config(GeneralConfig):
 
     interface: InterfaceConfig = Field(default_factory=InterfaceConfig)
     disable_cache: bool = False
-    _save_path: Path | None = None
+
+    @classmethod
+    async def load(
+        cls,
+        source_path: Path | None = None,
+    ) -> Config:
+        """Loads config."""
+
+        if not source_path:
+            source_path = Path(
+                os.getenv(EnvVariable.CONFIG_FILE)
+                or APP_DIRS.user_config_path / "config.toml"
+            )
+
+        if not (source_path.exists() and not source_path.is_dir()):
+            return Config()
+
+        try:
+            async with aiofiles.open(source_path, encoding="utf-8") as f:
+                config_toml = await f.read()
+                config = tomllib.loads(config_toml)
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            raise ConfigLoadingError from e
+
+        try:
+            return Config.model_validate(config)
+        except ValidationError as e:
+            raise ConfigLoadingError from e
+
+    @classmethod
+    async def generate_default(cls, output_path: Path) -> None:
+        """Generates default config."""
+
+        await Config().save(output_path)
 
     @model_serializer
     def _serialize(self) -> dict[str, object]:
@@ -87,56 +130,18 @@ class Config(GeneralConfig):
 
         return tomli_w.dumps(self.model_dump())
 
-    def save(self, output_path: Path | None = None) -> None:
+    async def save(self, output_path: Path | None = None) -> None:
         """Saves config."""
 
-        output_path = output_path or self._save_path
-
         if not output_path:
-            return
+            output_path = _get_source_path()
 
         config_toml = self.get_toml_text()
 
         try:
             Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
-            with open(output_path, "w", encoding="utf-8") as f:
-                f.write(config_toml)
+            async with aiofiles.open(output_path, "w", encoding="utf-8") as f:
+                await f.write(config_toml)
         except OSError as e:
             raise ConfigSavingError from e
-
-    @classmethod
-    def load(
-        cls,
-        source_path: Path | None = None,
-    ) -> Config:
-        """Loads config."""
-
-        if not source_path:
-            config_path = Path(
-                os.getenv(EnvVariable.CONFIG_FILE)
-                or APP_DIRS.user_config_path / "config.toml"
-            )
-
-            if config_path.exists() and not config_path.is_dir():
-                source_path = config_path
-
-        if not source_path:
-            return Config()
-
-        try:
-            with open(source_path, "rb") as f:
-                config = tomllib.load(f)
-        except (OSError, tomllib.TOMLDecodeError) as e:
-            raise ConfigLoadingError from e
-
-        try:
-            return Config.model_validate(config)
-        except ValidationError as e:
-            raise ConfigLoadingError from e
-
-    @classmethod
-    def generate_default(cls, filename: Path) -> None:
-        """Generates default config."""
-
-        Config().save(filename)

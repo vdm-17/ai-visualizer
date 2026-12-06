@@ -1,29 +1,59 @@
 """Main."""
 
-from typer import Typer
+import asyncio
 
-from ai_visualizer.application.definitions import APP_DESCRIPTION, APP_NAME
-from ai_visualizer.application.i18n import configure_global_locale
+from cyclopts import App
+
+from ai_visualizer.application.definitions import (
+    APP_NAME,
+    get_app_description,
+)
+from ai_visualizer.application.i18n import configure_locale
 from ai_visualizer.application.logger import configure_root_logger
-from ai_visualizer.cli.commands.all import COMMANDS
+
+from .definitions import (
+    DEFAULT_ARGS_GROUP,
+    DEFAULT_COMMANDS_GROUP,
+    DEFAULT_PARAMS_GROUP,
+)
+from .formatters import HELP_FORMATTER, error_formatter
+from .interaction import CONSOLE, ERROR_CONSOLE
+
+
+async def _configure_env() -> None:
+    """Configures environment."""
+
+    configure_root_logger()
+    await configure_locale()
 
 
 def main() -> None:
     """Main."""
 
-    configure_root_logger()
-    configure_global_locale()
+    asyncio.run(_configure_env())
 
-    app = Typer(
+    from ai_visualizer.cli.commands.all import COMMANDS
+
+    app = App(
         name=APP_NAME,
-        help=APP_DESCRIPTION,
-        no_args_is_help=True,
+        help=get_app_description(),
+        help_formatter=HELP_FORMATTER,
+        error_formatter=error_formatter,
+        help_on_error=True,
+        exit_on_error=True,
+        group_commands=DEFAULT_COMMANDS_GROUP,
+        group_arguments=DEFAULT_ARGS_GROUP,
+        group_parameters=DEFAULT_PARAMS_GROUP,
+        version_flags=None,
+        help_flags=None,
+        console=CONSOLE,
+        error_console=ERROR_CONSOLE,
     )
 
     for command in COMMANDS:
-        app.add_typer(command)
+        app.command(command)
 
-    app(prog_name=APP_NAME)
+    app()
 
 
 if __name__ == "__main__":

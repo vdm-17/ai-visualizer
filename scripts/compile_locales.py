@@ -3,7 +3,7 @@
 import subprocess
 from pathlib import Path
 
-from ai_visualizer.definitions import LOCALE_DOMAIN
+from ai_visualizer.i18n import LOCALE_DOMAIN
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 LOCALE_DIR = PROJECT_DIR / "locales"

@@ -1,5 +1,7 @@
 """Mermaid correction."""
 
+from gettext import gettext as _
+
 from pydantic_ai import AgentRunError, ModelRetry, ModelSettings, RunContext
 
 from ai_visualizer.api.internal.mermaid_validation import (
@@ -45,6 +47,10 @@ async def correct_output_mermaid(
         max_tokens=ctx.deps.mermaid_correction_agent_config.max_output_tokens,
     )
     mermaid_correction_deps = MermaidCorrectionDependencies(diagram_type)
+
+    if ctx.deps.show_progress:
+        ctx.deps.interaction_manager.print()
+        ctx.deps.interaction_manager.print(_("Correcting mermaid code..."))
 
     try:
         agent_response = await MERMAID_CORRECTION_AGENT.run(

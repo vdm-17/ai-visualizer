@@ -6,10 +6,10 @@ from collections.abc import Callable
 
 import langcodes
 
-from ai_visualizer.definitions import LOCALE_DOMAIN
+from ai_visualizer.i18n import DEFAULT_LOCALE, LOCALE_DOMAIN
 
 from .config import Config, ConfigError
-from .definitions import DEFAULT_LOCALE, EnvVariable
+from .definitions import EnvVariable
 from .errors import ApplicationError
 
 
@@ -47,11 +47,11 @@ def get_available_langs() -> list[str]:
     return available_langs
 
 
-def load_locale_lang() -> str:
+async def load_locale_lang() -> str:
     """Loads locale lang."""
 
     try:
-        lang = Config.load().interface.lang
+        lang = (await Config.load()).interface.lang
     except ConfigError as e:
         raise I18NError from e
 
@@ -61,7 +61,7 @@ def load_locale_lang() -> str:
     return langcodes.standardize_tag(lang)
 
 
-def configure_global_locale() -> None:
+async def configure_locale() -> None:
     """Configures global locale."""
 
     locale_dir = os.getenv(EnvVariable.LOCALE_DIR)
@@ -69,13 +69,13 @@ def configure_global_locale() -> None:
     gettext.bindtextdomain(LOCALE_DOMAIN, locale_dir)
     gettext.textdomain(LOCALE_DOMAIN)
 
-    os.environ["LANGUAGE"] = load_locale_lang()
+    os.environ["LANGUAGE"] = await load_locale_lang()
 
 
-def get_translator() -> Tranlator:
+async def get_translator() -> Tranlator:
     """Returns translator."""
 
-    locale_lang = load_locale_lang()
+    locale_lang = await load_locale_lang()
     locale_domain = gettext.textdomain()
 
     try:

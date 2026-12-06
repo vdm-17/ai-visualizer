@@ -5,10 +5,10 @@ from .classic import load_classic_theme
 from .modern import load_modern_theme
 
 
-def load_builtin_output_themes() -> list[VisualizationTheme]:
+async def load_builtin_output_themes() -> list[VisualizationTheme]:
     """Loads builtin output themes."""
 
-    classic_theme = load_classic_theme()
-    modern_theme = load_modern_theme()
-
-    return [classic_theme, modern_theme]
+    return [
+        await load_classic_theme(),
+        await load_modern_theme(),
+    ]

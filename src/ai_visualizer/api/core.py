@@ -5,7 +5,8 @@ from pathlib import Path, PurePath
 
 import aiofiles
 import mermaidx  # pyright: ignore[reportMissingTypeStubs]
-from interaction_models import InteractionManagerBase
+from interaction_models import InteractionManagerBase, MessageType
+from pydantic import BaseModel, Field, SkipValidation
 from pydantic_ai import AgentRunError
 
 from ai_visualizer.output_themes.all import load_builtin_output_themes
@@ -19,7 +20,7 @@ from ai_visualizer.settings import (
 
 from ..models import Visualization
 from .cache import VisualizerCache
-from .config import VisualizerConfig as VisualizerUserConfig
+from .config import VisualizerConfig as VisualizerCustomConfig
 from .credentials import VisualizerCredentials
 from .errors import (
     UnsupportedOutputThemeError,
@@ -31,7 +32,7 @@ from .internal.agents.visualization import (
     VISUALIZATION_AGENT,
     VisualizationDependencies,
 )
-from .internal.config import VisualizerConfig as VisualizerInternalConfig
+from .internal.config import VisualizerConfig
 from .internal.interaction import InteractionManager
 from .internal.utils import (
     get_llm_model,
@@ -40,28 +41,33 @@ from .internal.utils import (
 )
 
 
-class Visualizer:
+class Visualizer(BaseModel):
     """Visualizer."""
 
-    def __init__(
-        self,
-        credentials: VisualizerCredentials,
-        config: VisualizerUserConfig | None = None,
-        output_themes: list[VisualizationTheme] | None = None,
-        cache: VisualizerCache | None = None,
-        interaction_manager: type[InteractionManagerBase] | None = None,
-    ) -> None:
-        self.credentials = credentials
-        self.config = VisualizerInternalConfig.load(config)
+    credentials: VisualizerCredentials
+    custom_config: VisualizerCustomConfig | None = None
+    custom_output_themes: list[VisualizationTheme] | None = None
+    cache: VisualizerCache | None = None
+    interaction_manager: SkipValidation[type[InteractionManagerBase]] = Field(
+        default_factory=lambda: InteractionManager
+    )
 
-        builtin_output_themes = load_builtin_output_themes()
-        self.output_themes: dict[str, VisualizationTheme] = {
-            theme.name: theme
-            for theme in [*builtin_output_themes, *(output_themes or [])]
-        }
+    def _get_config(self) -> VisualizerConfig:
+        """Returns configuration."""
 
-        self.cache = cache
-        self.interaction_manager = interaction_manager or InteractionManager
+        return VisualizerConfig.load(self.custom_config)
+
+    async def _get_output_themes_map(self) -> dict[str, VisualizationTheme]:
+        """Returns output themes map."""
+
+        output_themes: list[VisualizationTheme] = [
+            *await load_builtin_output_themes()
+        ]
+
+        if self.custom_output_themes:
+            output_themes += self.custom_output_themes
+
+        return {theme.name: theme for theme in output_themes}
 
     async def visualize(
         self,
@@ -70,6 +76,7 @@ class Visualizer:
         *,
         visualization_settings: VisualizationSettings | None = None,
         caching_settings: CachingSettings | None = None,
+        show_progress: bool = False,
     ) -> Visualization:
         """Visualizes information."""
 
@@ -86,22 +93,25 @@ class Visualizer:
             if visualization:
                 return visualization
 
+        config = self._get_config()
         llm_provider = get_llm_provider(
             self.credentials.llm_api_key,
-            self.config.llm_api,
+            config.llm_api,
         )
 
         visualization_agent_llm_model = get_llm_model(
-            self.config.agents.visualization.llm_model,
+            config.agents.visualization.llm_model,
             llm_provider,
         )
         visualization_deps = VisualizationDependencies(
             quality=visualization_settings.quality,
             lang=visualization_settings.lang,
             title=title,
-            mermaid_generation_agent_config=self.config.agents.mermaid_generation,
-            mermaid_correction_agent_config=self.config.agents.mermaid_correction,
+            mermaid_generation_agent_config=config.agents.mermaid_generation,
+            mermaid_correction_agent_config=config.agents.mermaid_correction,
             llm_provider=llm_provider,
+            interaction_manager=self.interaction_manager,
+            show_progress=show_progress,
         )
 
         try:
@@ -117,7 +127,7 @@ class Visualizer:
         visualization = agent_response.output
 
         if self.cache:
-            self.cache.visualizations.cache_visualization(
+            await self.cache.visualizations.cache_visualization(
                 visualization,
                 description=description,
                 settings=visualization_settings,
@@ -132,6 +142,7 @@ class Visualizer:
         *,
         visualization_settings: VisualizationSettings | None = None,
         caching_settings: CachingSettings | None = None,
+        show_progress: bool = False,
     ) -> Visualization:
         """Visualizes information synchronously."""
 
@@ -141,20 +152,23 @@ class Visualizer:
                 description,
                 visualization_settings=visualization_settings,
                 caching_settings=caching_settings,
+                show_progress=show_progress,
             )
         )
 
-    def render_visualization(
+    async def render_visualization(
         self,
         visualization: Visualization,
         settings: RenderingSettings,
     ) -> str | bytes:
         """Renders visualization."""
 
-        if settings.output_theme_name not in self.output_themes:
+        output_themes_map = await self._get_output_themes_map()
+
+        if settings.output_theme_name not in output_themes_map:
             raise UnsupportedOutputThemeError
 
-        output_theme = self.output_themes[settings.output_theme_name]
+        output_theme = output_themes_map[settings.output_theme_name]
 
         try:
             diagram_base = mermaidx.render(  # pyright: ignore[reportUnknownMemberType]
@@ -225,26 +239,40 @@ class Visualizer:
                 except Exception as e:
                     raise VisualizationRenderingError from e
 
+    def render_visualization_sync(
+        self,
+        visualization: Visualization,
+        settings: RenderingSettings,
+    ) -> str | bytes:
+        """Renders visualization synchronously."""
+
+        return asyncio.run(self.render_visualization(visualization, settings))
+
     async def save_visualization(
         self,
         visualization: Visualization,
         output_dir: str | PurePath,
         *,
         rendering_settings: RenderingSettings,
+        show_progress: bool = False,
     ) -> Path:
         """Saves visualization."""
 
-        data = self.render_visualization(visualization, rendering_settings)
         output_path = prepare_output_path(
             output_dir=Path(output_dir),
             output_format=rendering_settings.output_format,
             output_title=visualization.title,
         )
+        data = await self.render_visualization(
+            visualization, rendering_settings
+        )
 
         try:
             if isinstance(data, str):
                 async with aiofiles.open(
-                    output_path, "w", encoding="utf-8"
+                    output_path,
+                    "w",
+                    encoding="utf-8",
                 ) as f:
                     await f.write(data)
             else:
@@ -252,6 +280,13 @@ class Visualizer:
                     await f.write(data)
         except OSError as e:
             raise VisualizationSavingError from e
+
+        if show_progress:
+            self.interaction_manager.print()
+            self.interaction_manager.print(
+                f"Visualization sucessfully saved at {output_path.resolve()}",
+                MessageType.SUCCESS,
+            )
 
         return output_path
 
@@ -262,7 +297,7 @@ class Visualizer:
         *,
         rendering_settings: RenderingSettings,
     ) -> Path:
-        """Saves visualization."""
+        """Saves visualization synchronously."""
 
         return asyncio.run(
             self.save_visualization(

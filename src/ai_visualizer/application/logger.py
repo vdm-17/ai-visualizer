@@ -5,6 +5,8 @@ from logging import DEBUG, Formatter, getLogger
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from ai_visualizer.logger import LOGGER as ROOT_LOGGER
+
 from .definitions import (
     APP_DIRS,
     EnvVariable,
@@ -33,5 +35,4 @@ def configure_root_logger() -> None:
     file_handler.setLevel(DEBUG)
     file_handler.setFormatter(formatter)
 
-    root_logger = getLogger()
-    root_logger.addHandler(file_handler)
+    ROOT_LOGGER.addHandler(file_handler)

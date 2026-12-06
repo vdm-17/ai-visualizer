@@ -1,19 +1,23 @@
 """All commands."""
 
-from typer import Typer
+from cyclopts import App
 
-from .auth import app as auth_app
-from .cache import app as cache_app
-from .config import app as config_app
-from .interface import app as interface_app
-from .themes import app as themes_app
-from .visualize import app as visualize_app
+from .auth import APP as AUTH_COMMAND
+from .cache import APP as CACHE_COMMAND
+from .config import APP as CONFIG_COMMAND
+from .help import APP as HELP_COMMAND
+from .interface import APP as INTERFACE_COMMAND
+from .themes import APP as THEMES_COMMAND
+from .version import APP as VERSION_COMMAND
+from .visualize import APP as VISUALIZE_COMMAND
 
-COMMANDS: tuple[Typer, ...] = (
-    visualize_app,
-    auth_app,
-    config_app,
-    themes_app,
-    interface_app,
-    cache_app,
+COMMANDS: tuple[App, ...] = (
+    VISUALIZE_COMMAND,
+    AUTH_COMMAND,
+    CONFIG_COMMAND,
+    THEMES_COMMAND,
+    INTERFACE_COMMAND,
+    CACHE_COMMAND,
+    HELP_COMMAND,
+    VERSION_COMMAND,
 )

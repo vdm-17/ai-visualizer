@@ -2,17 +2,33 @@
 
 from gettext import gettext as _
 
-import typer
+from cyclopts import App
 
-app = typer.Typer(
+from ai_visualizer.cli.definitions import (
+    DEFAULT_PARAMS_GROUP,
+    HELP_COMMAND_DESCRIPTION,
+)
+
+APP = App(
     name="cache",
-    help=_("Manages application cache."),
-    no_args_is_help=True,
+    help=_("Manages cache"),
+    help_flags=None,
 )
 
 
-@app.command(help=_("Enable application cache."))
-def enable() -> None:
+@APP.command(
+    name=["--help", "-h"],
+    group=DEFAULT_PARAMS_GROUP,
+    help=HELP_COMMAND_DESCRIPTION,
+)
+def help() -> None:
+    """Help command."""
+
+    APP.help_print()
+
+
+@APP.command(help=_("Enables cache"))
+async def enable() -> None:
     """Enable command."""
 
     from ai_visualizer.application.config import Config, ConfigError
@@ -22,24 +38,24 @@ def enable() -> None:
     )
 
     try:
-        config = Config.load()
+        config = await Config.load()
         config.disable_cache = False
 
-        config.save()
+        await config.save()
     except ConfigError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)
-        raise typer.Exit(1)
+        raise SystemExit(1)
 
     InteractionManager.print()
     InteractionManager.print(
-        _("The application cache enabled successfully."),
+        _("Cache enabled successfully"),
         MessageType.SUCCESS,
     )
 
 
-@app.command(help=_("Disable application cache."))
-def disable() -> None:
+@APP.command(help=_("Disables cache"))
+async def disable() -> None:
     """Disable command."""
 
     from ai_visualizer.application.config import Config, ConfigError
@@ -49,24 +65,24 @@ def disable() -> None:
     )
 
     try:
-        config = Config.load()
+        config = await Config.load()
         config.disable_cache = True
 
-        config.save()
+        await config.save()
     except ConfigError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)
-        raise typer.Exit(1)
+        raise SystemExit(1)
 
     InteractionManager.print()
     InteractionManager.print(
-        _("The application cache disabled successfully."),
+        _("Cache disabled successfully"),
         MessageType.SUCCESS,
     )
 
 
-@app.command(help=_("Clears application cache."))
-def clear() -> None:
+@APP.command(help=_("Clears cache"))
+async def clear() -> None:
     """Clear command."""
 
     from ai_visualizer.application.cache import Cache
@@ -77,14 +93,14 @@ def clear() -> None:
     )
 
     try:
-        Cache().clear()
+        await Cache.clear()
     except CacheError as e:
         InteractionManager.print()
         InteractionManager.print(e, MessageType.ERROR)
-        raise typer.Exit(1)
+        raise SystemExit(1)
 
     InteractionManager.print()
     InteractionManager.print(
-        _("The application cache cleared successfully."),
+        _("Cache cleared successfully"),
         MessageType.SUCCESS,
     )

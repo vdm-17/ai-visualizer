@@ -66,7 +66,7 @@ def _input_visualization_settings(
                 break
 
             interaction_manager.print(
-                "Please, enter valid lang", MessageType.ERROR
+                _("Please, enter valid lang"), MessageType.ERROR
             )
 
     if user_instructions is None:

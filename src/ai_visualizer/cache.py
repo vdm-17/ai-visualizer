@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from functools import lru_cache
@@ -10,6 +9,8 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Self
 
+import aiofiles
+import aiofiles.os
 from pydantic import (
     BaseModel,
     Field,
@@ -30,30 +31,48 @@ class CacheLoadingError(CacheError):
     """Error: unable to load cache."""
 
 
-class CacheUnitBase[**LoadingParams = ...](BaseModel, ABC):
+class CacheClearingError(CacheError):
+    """Error: unable to clear cache."""
+
+
+class CacheSavingError(CacheError):
+    """Error: unable to save cache."""
+
+
+class CacheValueIdentificationError(CacheError):
+    """Error: unable to identificate cached value."""
+
+
+class CacheUnitBase[**LoadingParams = ..., **ClearingParams = ...](
+    BaseModel, ABC
+):
     """Cache base."""
 
+    @classmethod
     @abstractmethod
-    def save(self) -> None:
-        """Saves cache."""
-
-        raise NotImplementedError
-
-    @abstractmethod
-    def clear(self) -> None:
+    async def load(
+        cls,
+        *args: LoadingParams.args,
+        **kwargs: LoadingParams.kwargs,
+    ) -> Self:
         """Clears cache."""
 
         raise NotImplementedError
 
     @classmethod
     @abstractmethod
-    def load(
+    async def clear(
         cls,
-        source_path: Path | None,
-        *args: LoadingParams.args,
-        **kwargs: LoadingParams.kwargs,
-    ) -> Self:
+        *args: ClearingParams.args,
+        **kwargs: ClearingParams.kwargs,
+    ) -> None:
         """Clears cache."""
+
+        raise NotImplementedError
+
+    @abstractmethod
+    async def save(self) -> None:
+        """Saves cache."""
 
         raise NotImplementedError
 
@@ -62,30 +81,39 @@ class CacheBaseUnitBase(CacheUnitBase):
     """Cache base unit base."""
 
     data: dict[str, str] = Field(default_factory=lambda: {})
-    _save_path: Path | None = None
+    save_path: Path | None = Field(default=None, exclude=True)
 
-    def save(self) -> None:
-        """Saves cache."""
+    @classmethod
+    @abstractmethod
+    def get_source_path(cls, source_dir: Path) -> Path:
+        """Returns source path."""
 
-        if not self._save_path:
-            return
+        raise NotImplementedError
 
-        try:
-            with open(self._save_path, "w", encoding="utf-8") as f:
-                f.write(self.model_dump_json())
-        except OSError as e:
-            raise CacheLoadingError from e
-
-    def clear(self) -> None:
+    @classmethod
+    async def clear(cls, source_dir: Path) -> None:
         """Clears cache."""
 
-        if not self._save_path:
+        source_path = cls.get_source_path(source_dir)
+
+        try:
+            await aiofiles.os.remove(source_path)
+        except OSError as e:
+            raise CacheClearingError from e
+
+    async def save(self) -> None:
+        """Saves cache."""
+
+        if not self.save_path:
             return
 
         try:
-            os.remove(self._save_path)
+            async with aiofiles.open(
+                self.save_path, "w", encoding="utf-8"
+            ) as f:
+                await f.write(self.model_dump_json())
         except OSError as e:
-            raise CacheLoadingError from e
+            raise CacheSavingError from e
 
 
 class CacheUnitsGroupBase[**LoadingParams = ...](
@@ -100,17 +128,11 @@ class CacheUnitsGroupBase[**LoadingParams = ...](
 
         raise NotImplementedError
 
-    def save(self) -> None:
+    async def save(self) -> None:
         """Saves cache."""
 
         for top_unit in self.get_top_units():
-            top_unit.save()
-
-    def clear(self) -> None:
-        """Clears cache."""
-
-        for top_unit in self.get_top_units():
-            top_unit.clear()
+            await top_unit.save()
 
 
 @lru_cache
@@ -131,6 +153,35 @@ def _get_visualization_id(
 class VisualizationsCache(CacheBaseUnitBase):
     """Visualizations cache."""
 
+    @classmethod
+    def get_source_path(cls, source_dir: Path) -> Path:
+        """Returns source path."""
+
+        return source_dir / "visualizations.json"
+
+    @classmethod
+    async def load(
+        cls,
+        source_dir: Path | None = None,
+    ) -> VisualizationsCache:
+        """Loads cache."""
+
+        if not source_dir:
+            return VisualizationsCache()
+
+        source_path = VisualizationsCache.get_source_path(source_dir)
+
+        try:
+            async with aiofiles.open(source_path, encoding="utf-8") as f:
+                data = await f.read()
+                cache = VisualizationsCache.model_validate_json(data)
+        except (OSError, ValidationError):
+            return VisualizationsCache(save_path=source_path)
+
+        cache.save_path = source_path
+
+        return cache
+
     def get_visualization(
         self,
         description: str,
@@ -150,7 +201,7 @@ class VisualizationsCache(CacheBaseUnitBase):
         except ValidationError:
             return
 
-    def cache_visualization(
+    async def cache_visualization(
         self,
         visualization: Visualization,
         *,
@@ -162,27 +213,7 @@ class VisualizationsCache(CacheBaseUnitBase):
         identifier = _get_visualization_id(description, settings)
 
         self.data[identifier] = visualization.model_dump_json()
-        self.save()
-
-    @classmethod
-    def load(
-        cls,
-        source_path: Path | None = None,
-    ) -> VisualizationsCache:
-        """Loads cache."""
-
-        if not source_path:
-            return VisualizationsCache(_save_path=source_path)
-
-        try:
-            with open(source_path, encoding="utf-8") as f:
-                cache = VisualizationsCache.model_validate_json(f.read())
-        except OSError:
-            return VisualizationsCache(_save_path=source_path)
-
-        cache._save_path = source_path
-
-        return cache
+        await self.save()
 
 
 class GeneralCache(CacheUnitsGroupBase):
@@ -198,11 +229,15 @@ class GeneralCache(CacheUnitsGroupBase):
         return [self.visualizations]
 
     @classmethod
-    def load(cls, source_dir: Path) -> GeneralCache:
+    async def load(cls, source_dir: Path) -> GeneralCache:
         """Loads cache."""
 
-        visualizations_path = source_dir / "visualizations.json"
-
         return GeneralCache(
-            visualizations=VisualizationsCache.load(visualizations_path),
+            visualizations=(await VisualizationsCache.load(source_dir)),
         )
+
+    @classmethod
+    async def clear(cls, source_dir: Path) -> None:
+        """Clears cache."""
+
+        await VisualizationsCache.clear(source_dir)
