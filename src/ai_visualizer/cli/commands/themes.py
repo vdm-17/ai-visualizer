@@ -10,10 +10,12 @@ from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
     HELP_COMMAND_DESCRIPTION,
 )
+from ai_visualizer.cli.formatters import HELP_FORMATTER
 
 APP = App(
     name="themes",
     help=_("Manages output themes"),
+    help_formatter=HELP_FORMATTER,
     help_flags=None,
 )
 
@@ -42,8 +44,8 @@ async def generate(
         OutputThemes,
         OutputThemesError,
     )
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -53,12 +55,10 @@ async def generate(
         output_themes = await OutputThemes.load()
         await output_themes.save(output_dir, save_builtin=True)
     except OutputThemesError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         (_("Themes successfully saved at") + f" {output_dir.resolve()}"),
         MessageType.SUCCESS,
     )
@@ -76,8 +76,8 @@ async def load(
         OutputThemes,
         OutputThemesError,
     )
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -85,11 +85,9 @@ async def load(
         output_themes = await OutputThemes.load(*source_paths)
         await output_themes.save()
     except OutputThemesError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Themes loaded successfully"), MessageType.SUCCESS
     )

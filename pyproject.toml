@@ -8,7 +8,6 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "bidict>=0.24.1",
     "keyring>=25.7.0",
     "langcodes[data]>=3.5.1",
     "mermaidx>=0.11.3",
@@ -22,6 +21,7 @@ dependencies = [
     "httpx2>=2.16.2",
     "interaction-models",
     "cyclopts>=5.7.3",
+    "questionary>=2.1.1",
 ]
 
 [dependency-groups]
@@ -49,7 +49,7 @@ build-backend = "uv_build"
 package = true
 
 [tool.uv.sources]
-interaction-models = { git="https://github.com/vdm-17/interaction-models.git", rev = "c912ee42a8de908c10c1d4f51ae36bed39853730" }
+interaction-models = { git="https://github.com/vdm-17/interaction-models.git", rev = "0fbab13b1cb68c657f2aca27cf4bf63034296cd7" }
 
 [tool.pyright]
 pythonVersion = "3.13"

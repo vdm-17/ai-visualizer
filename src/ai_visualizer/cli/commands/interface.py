@@ -10,10 +10,12 @@ from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
     HELP_COMMAND_DESCRIPTION,
 )
+from ai_visualizer.cli.formatters import HELP_FORMATTER
 
 APP = App(
     name="interface",
     help=_("Manages interface"),
+    help_formatter=HELP_FORMATTER,
     help_flags=None,
 )
 
@@ -34,15 +36,18 @@ def help() -> None:
     group=DEFAULT_PARAMS_GROUP,
     help=_("Installs completion"),
 )
-def install_completion() -> None:
+async def install_completion() -> None:
     """Install completion command."""
 
-    from ai_visualizer.cli.interaction import InteractionManager, MessageType
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
+        MessageType,
+    )
 
     APP.install_completion()
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print()
+    await CLIManager.print(
         _("Completion installed successfully"),
         MessageType.SUCCESS,
     )
@@ -53,15 +58,15 @@ def install_completion() -> None:
     group=DEFAULT_PARAMS_GROUP,
     help=_("Shows completion"),
 )
-def show_completion() -> None:
+async def show_completion() -> None:
     """Show completion command."""
 
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
     )
 
     completion = APP.generate_completion()
-    InteractionManager.print(completion)
+    await CLIManager.print(completion)
 
 
 def _validate_lang(type_: Any, value: Any) -> str | None:
@@ -90,8 +95,8 @@ async def change_lang(
     from langcodes import Language
 
     from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -100,54 +105,32 @@ async def change_lang(
     try:
         config = await Config.load()
     except ConfigError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print()
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
     if not lang:
         available_langs: list[str] = get_available_langs()
 
-        InteractionManager.print()
-        InteractionManager.print(
-            _("Available langs") + ":", MessageType.TITLE_LEVEL_2
+        lang = await CLIManager.select(
+            [
+                (lang, Language.get(lang).language_name())
+                for lang in available_langs
+            ],
+            message=_("Select interface language"),
         )
-
-        InteractionManager.print()
-        InteractionManager.print(
-            "\n".join(
-                f"{i + 1}. {Language(lang).language_name()}"
-                for i, lang in enumerate(available_langs)
-            )
-        )
-
-        if config.interface.lang in available_langs:
-            default_lang_id = available_langs.index(config.interface.lang) + 1
-        else:
-            default_lang_id = 1
-
-        InteractionManager.print()
-        selected_lang_id = int(
-            InteractionManager.input(
-                _("Select interface language"),
-                choices=[str(i) for i in range(1, len(available_langs) + 1)],
-                default=str(default_lang_id),
-            )
-        )
-        lang = available_langs[selected_lang_id - 1]
 
     config.interface.lang = lang
 
     try:
         await config.save()
     except ConfigError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
     _ = await get_translator()
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Interface language changed successfully"),
         MessageType.SUCCESS,
     )

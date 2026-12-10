@@ -49,8 +49,9 @@ async def correct_output_mermaid(
     mermaid_correction_deps = MermaidCorrectionDependencies(diagram_type)
 
     if ctx.deps.show_progress:
-        ctx.deps.interaction_manager.print()
-        ctx.deps.interaction_manager.print(_("Correcting mermaid code..."))
+        await ctx.deps.interaction_manager.print(
+            _("Correcting mermaid code...")
+        )
 
     try:
         agent_response = await MERMAID_CORRECTION_AGENT.run(

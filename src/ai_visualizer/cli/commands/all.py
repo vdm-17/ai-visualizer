@@ -9,7 +9,7 @@ from .help import APP as HELP_COMMAND
 from .interface import APP as INTERFACE_COMMAND
 from .themes import APP as THEMES_COMMAND
 from .version import APP as VERSION_COMMAND
-from .visualize import APP as VISUALIZE_COMMAND
+from .visualize.command import APP as VISUALIZE_COMMAND
 
 COMMANDS: tuple[App, ...] = (
     VISUALIZE_COMMAND,

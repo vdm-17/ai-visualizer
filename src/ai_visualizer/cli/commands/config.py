@@ -11,10 +11,12 @@ from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
     HELP_COMMAND_DESCRIPTION,
 )
+from ai_visualizer.cli.formatters import HELP_FORMATTER
 
 APP = App(
     name="config",
     help=_("Manages configuaration"),
+    help_formatter=HELP_FORMATTER,
     help_flags=None,
 )
 
@@ -43,8 +45,8 @@ async def generate(
     """Generate command."""
 
     from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -54,12 +56,10 @@ async def generate(
     try:
         await Config.generate_default(output_path)
     except ConfigError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         (
             _("Configuration successfully saved at")
             + f" {output_path.resolve()}"
@@ -75,8 +75,8 @@ async def load(
     """Load command."""
 
     from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -84,11 +84,9 @@ async def load(
         config = await Config.load(source_path)
         await config.save()
     except ConfigError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Configuration loaded successfully"), MessageType.SUCCESS
     )

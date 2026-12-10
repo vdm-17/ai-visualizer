@@ -46,8 +46,9 @@ async def generate_visualization(
     )
 
     if ctx.deps.show_progress:
-        ctx.deps.interaction_manager.print()
-        ctx.deps.interaction_manager.print(_("Generating mermaid code..."))
+        await ctx.deps.interaction_manager.print(
+            _("Generating mermaid code...")
+        )
 
     agent_response = await MERMAID_GENERATION_AGENT.run(
         diagram_description,

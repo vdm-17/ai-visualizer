@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from interaction_models import InteractionManagerBase
+from interaction_models import AsyncInteractionManagerBase
 from pydantic_ai.providers import Provider as LLMProvider
 
 from ai_visualizer.config import (
@@ -22,5 +22,5 @@ class Dependencies:
     mermaid_generation_agent_config: MermaidGenerationAgentConfig
     mermaid_correction_agent_config: MermaidCorrectionAgentConfig
     llm_provider: LLMProvider
-    interaction_manager: type[InteractionManagerBase]
+    interaction_manager: type[AsyncInteractionManagerBase]
     show_progress: bool

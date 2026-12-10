@@ -15,7 +15,6 @@ services:
       - ${CONFIG_FILE:-./config.toml}:/app/config.toml:ro
       - ${OUTPUT_THEME_DIR:-./output_themes}:/app/output_themes:ro
       - ${LOCALE_DIR:-./locales}:/app/locales:ro
-      - ./data:/data:ro
       - ./logs:/home/app/logs:rw
       - ./output:/home/app/output:rw
       - app-cache:/home/app/cache:rw

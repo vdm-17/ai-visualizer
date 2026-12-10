@@ -6,8 +6,6 @@ import sys
 import tomllib
 from pathlib import Path
 
-from dotenv import load_dotenv
-
 PROJECT_DIR = Path(__file__).parents[1].resolve()
 INSTALLER_DIR = Path(__file__).parent.resolve()
 
@@ -19,8 +17,6 @@ NFPM_CONFIG_PATH = INSTALLER_DIR / "nfpm.yaml"
 
 def build_installer() -> None:
     """Builds bundle installer."""
-
-    load_dotenv()
 
     with open(PYPROJECT_TOML_PATH, "rb") as f:
         project_info = tomllib.load(f)["project"]

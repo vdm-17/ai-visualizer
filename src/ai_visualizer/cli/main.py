@@ -10,6 +10,7 @@ from ai_visualizer.application.definitions import (
 )
 from ai_visualizer.application.i18n import configure_locale
 from ai_visualizer.application.logger import configure_root_logger
+from ai_visualizer.internal.interaction import CONSOLE, ERROR_CONSOLE
 
 from .definitions import (
     DEFAULT_ARGS_GROUP,
@@ -17,7 +18,6 @@ from .definitions import (
     DEFAULT_PARAMS_GROUP,
 )
 from .formatters import HELP_FORMATTER, error_formatter
-from .interaction import CONSOLE, ERROR_CONSOLE
 
 
 async def _configure_env() -> None:

@@ -7,15 +7,16 @@ import os
 from pathlib import Path
 
 import pydantic_ai
-from interaction_models import InteractionManagerBase
+from interaction_models import AsyncInteractionManagerBase
 from pydantic import BaseModel, SkipValidation
 
 from ai_visualizer.api import Visualizer
 from ai_visualizer.api.config import VisualizerConfig
 from ai_visualizer.api.credentials import VisualizerCredentials
 from ai_visualizer.settings import (
-    OutputFormat,
-    VisualizationQuality,
+    CachingSettings,
+    RenderingSettings,
+    VisualizationSettings,
 )
 
 from .cache import Cache
@@ -23,11 +24,6 @@ from .config import Config
 from .credentials import Credentials
 from .definitions import EnvVariable
 from .output_themes import OutputThemes
-from .settings import (
-    get_caching_settings,
-    get_rendering_settings,
-    get_visualization_settings,
-)
 
 
 class Application(BaseModel):
@@ -37,12 +33,12 @@ class Application(BaseModel):
     config: Config
     output_themes: OutputThemes
     cache: Cache
-    interaction_manager: SkipValidation[type[InteractionManagerBase]]
+    interaction_manager: SkipValidation[type[AsyncInteractionManagerBase]]
 
     @classmethod
     async def load(
         cls,
-        interaction_manager: type[InteractionManagerBase],
+        interaction_manager: type[AsyncInteractionManagerBase],
     ) -> Application:
         """Returns application."""
 
@@ -122,14 +118,10 @@ class Application(BaseModel):
         description: str,
         output_dir: Path | None,
         *,
-        output_format: OutputFormat | None,
-        output_theme_name: str | None,
-        quality: VisualizationQuality | None,
-        lang: str | None,
-        user_instructions: str | None,
-        use_cached_visualization: bool | None,
+        visualization_settings: VisualizationSettings | None,
+        rendering_settings: RenderingSettings | None,
+        caching_settings: CachingSettings | None,
         verbose: bool,
-        interactive: bool,
     ) -> Path:
         """Visualizes information."""
 
@@ -144,31 +136,6 @@ class Application(BaseModel):
 
         self._prepare_env()
         visualizer = self._get_visualizer()
-
-        rendering_settings = get_rendering_settings(
-            output_format=output_format,
-            output_theme_name=output_theme_name,
-            output_themes=self.output_themes.all,
-            interaction_manager=self.interaction_manager,
-            interactive=interactive,
-        )
-        visualization_settings = get_visualization_settings(
-            quality=quality,
-            lang=lang,
-            user_instructions=user_instructions,
-            default_lang=self.config.interface.lang,
-            interaction_manager=self.interaction_manager,
-            interactive=interactive,
-        )
-        caching_settings = get_caching_settings(
-            use_cached_visualization=use_cached_visualization,
-            interaction_manager=self.interaction_manager,
-            interactive=interactive,
-        )
-
-        if verbose:
-            self.interaction_manager.print()
-            self.interaction_manager.print("Visualizing information...")
 
         visualization = await visualizer.visualize(
             title,

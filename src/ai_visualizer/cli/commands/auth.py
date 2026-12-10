@@ -10,10 +10,12 @@ from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
     HELP_COMMAND_DESCRIPTION,
 )
+from ai_visualizer.cli.formatters import HELP_FORMATTER
 
 APP = App(
     name="auth",
     help=_("Manages credentials"),
+    help_formatter=HELP_FORMATTER,
     help_flags=None,
 )
 
@@ -46,8 +48,8 @@ async def login(
         Credentials,
         CredentialsError,
     )
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -55,23 +57,21 @@ async def login(
         if source_path:
             credentials = await Credentials.load(source_path)
         else:
-            InteractionManager.print()
+            await CLIManager.print()
             llm_api_key = SecretStr(
-                InteractionManager.input(
+                await CLIManager.input(
                     _("Your LLM API key"),
-                    password=True,
+                    is_password=True,
                 )
             )
             credentials = Credentials(llm_api_key=llm_api_key)
 
         await credentials.save()
     except CredentialsError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Login successfully"),
         MessageType.SUCCESS,
     )
@@ -85,20 +85,18 @@ async def logout() -> None:
         Credentials,
         CredentialsError,
     )
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
     try:
         await Credentials.clear()
     except CredentialsError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Logout successfully"),
         MessageType.SUCCESS,
     )

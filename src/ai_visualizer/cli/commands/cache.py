@@ -8,10 +8,12 @@ from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
     HELP_COMMAND_DESCRIPTION,
 )
+from ai_visualizer.cli.formatters import HELP_FORMATTER
 
 APP = App(
     name="cache",
     help=_("Manages cache"),
+    help_formatter=HELP_FORMATTER,
     help_flags=None,
 )
 
@@ -32,8 +34,8 @@ async def enable() -> None:
     """Enable command."""
 
     from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -43,12 +45,10 @@ async def enable() -> None:
 
         await config.save()
     except ConfigError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Cache enabled successfully"),
         MessageType.SUCCESS,
     )
@@ -59,8 +59,8 @@ async def disable() -> None:
     """Disable command."""
 
     from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
@@ -70,12 +70,10 @@ async def disable() -> None:
 
         await config.save()
     except ConfigError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Cache disabled successfully"),
         MessageType.SUCCESS,
     )
@@ -87,20 +85,18 @@ async def clear() -> None:
 
     from ai_visualizer.application.cache import Cache
     from ai_visualizer.cache import CacheError
-    from ai_visualizer.cli.interaction import (
-        InteractionManager,
+    from ai_visualizer.internal.interaction import (
+        CLIManager,
         MessageType,
     )
 
     try:
         await Cache.clear()
     except CacheError as e:
-        InteractionManager.print()
-        InteractionManager.print(e, MessageType.ERROR)
+        await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    InteractionManager.print()
-    InteractionManager.print(
+    await CLIManager.print(
         _("Cache cleared successfully"),
         MessageType.SUCCESS,
     )

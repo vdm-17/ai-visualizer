@@ -5,10 +5,11 @@ from pathlib import Path, PurePath
 
 import aiofiles
 import mermaidx  # pyright: ignore[reportMissingTypeStubs]
-from interaction_models import InteractionManagerBase, MessageType
+from interaction_models import AsyncInteractionManagerBase, MessageType
 from pydantic import BaseModel, Field, SkipValidation
 from pydantic_ai import AgentRunError
 
+from ai_visualizer.internal.interaction import CLIManager
 from ai_visualizer.output_themes.all import load_builtin_output_themes
 from ai_visualizer.output_themes.base import VisualizationTheme
 from ai_visualizer.settings import (
@@ -33,7 +34,6 @@ from .internal.agents.visualization import (
     VisualizationDependencies,
 )
 from .internal.config import VisualizerConfig
-from .internal.interaction import InteractionManager
 from .internal.utils import (
     get_llm_model,
     get_llm_provider,
@@ -48,8 +48,8 @@ class Visualizer(BaseModel):
     custom_config: VisualizerCustomConfig | None = None
     custom_output_themes: list[VisualizationTheme] | None = None
     cache: VisualizerCache | None = None
-    interaction_manager: SkipValidation[type[InteractionManagerBase]] = Field(
-        default_factory=lambda: InteractionManager
+    interaction_manager: SkipValidation[type[AsyncInteractionManagerBase]] = (
+        Field(default_factory=lambda: CLIManager)
     )
 
     def _get_config(self) -> VisualizerConfig:
@@ -159,9 +159,11 @@ class Visualizer(BaseModel):
     async def render_visualization(
         self,
         visualization: Visualization,
-        settings: RenderingSettings,
+        settings: RenderingSettings | None = None,
     ) -> str | bytes:
         """Renders visualization."""
+
+        settings = settings or RenderingSettings()
 
         output_themes_map = await self._get_output_themes_map()
 
@@ -242,7 +244,7 @@ class Visualizer(BaseModel):
     def render_visualization_sync(
         self,
         visualization: Visualization,
-        settings: RenderingSettings,
+        settings: RenderingSettings | None = None,
     ) -> str | bytes:
         """Renders visualization synchronously."""
 
@@ -253,10 +255,12 @@ class Visualizer(BaseModel):
         visualization: Visualization,
         output_dir: str | PurePath,
         *,
-        rendering_settings: RenderingSettings,
+        rendering_settings: RenderingSettings | None = None,
         show_progress: bool = False,
     ) -> Path:
         """Saves visualization."""
+
+        rendering_settings = rendering_settings or RenderingSettings()
 
         output_path = prepare_output_path(
             output_dir=Path(output_dir),
@@ -282,8 +286,7 @@ class Visualizer(BaseModel):
             raise VisualizationSavingError from e
 
         if show_progress:
-            self.interaction_manager.print()
-            self.interaction_manager.print(
+            await self.interaction_manager.print(
                 f"Visualization sucessfully saved at {output_path.resolve()}",
                 MessageType.SUCCESS,
             )

@@ -1,0 +1,275 @@
+"""Interaction with user."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterable, Callable, Sequence
+from gettext import gettext as _
+from typing import Any, Self
+
+import questionary
+from interaction_models import MessageType
+from rich.console import Console
+from rich.progress import Progress
+
+from ai_visualizer.definitions import CLI_THEME
+
+CONSOLE = Console(theme=CLI_THEME, tab_size=4)
+ERROR_CONSOLE = Console(stderr=True, theme=CLI_THEME, tab_size=4)
+
+
+class CLIProgressBar:
+    """CLI progress bar."""
+
+    def __init__(
+        self,
+        items: AsyncIterable[Any] | None = None,
+        *,
+        total: int | None = None,
+        description: str | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
+    ) -> None:
+        prefix = "\n" if prefix is None else prefix
+
+        CONSOLE.print(prefix, end="")
+
+        self._progress = Progress(console=ERROR_CONSOLE)
+        self._progress.start()
+        self._suffix = suffix
+
+        self._items = None if items is None else aiter(items)
+        self._task_id = self._progress.add_task(
+            total=total, description=(description or "")
+        )
+
+    @classmethod
+    async def create(
+        cls,
+        items: AsyncIterable[Any] | None = None,
+        *,
+        total: int | None = None,
+        description: str | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
+    ) -> CLIProgressBar:
+        """Creates bar."""
+
+        return await CLIProgressBar.create(
+            items,
+            total=total,
+            description=description,
+            prefix=prefix,
+            suffix=suffix,
+        )
+
+    async def __aiter__(self) -> Self:
+        return self
+
+    async def __anext__(self) -> Any:
+        try:
+            item = await anext(self._items) if self._items else None
+        except StopIteration:
+            await self.close()
+            raise
+
+        await self.update()
+        return item
+
+    async def update(self, step: int = 1) -> None:
+        """Updates progress."""
+
+        self._progress.advance(self._task_id, step)
+
+    async def close(self) -> None:
+        """Closes bar."""
+
+        self._progress.remove_task(self._task_id)
+        self._progress.stop()
+
+        CONSOLE.print(self._suffix, end="")
+
+
+class CLIManager:
+    """CLI manager."""
+
+    @classmethod
+    async def print(
+        cls,
+        message: str | None = None,
+        message_type: MessageType = MessageType.DEFAULT,
+        *,
+        prefix: str | None = None,
+        suffix: str | None = None,
+    ) -> None:
+        """Prints message."""
+
+        message = "" if message is None else message
+        prefix = "\n" if prefix is None else prefix
+        suffix = "\n" if suffix is None else suffix
+
+        message = prefix + message + suffix
+
+        if message_type in {MessageType.WARNING, MessageType.ERROR}:
+            ERROR_CONSOLE.print(message, style=message_type, end="")
+        else:
+            message_style = (
+                message_type if message_type != MessageType.DEFAULT else None
+            )
+
+            CONSOLE.print(message, style=message_style, end="")
+
+    @classmethod
+    async def input(
+        cls,
+        message: str | None = None,
+        *,
+        default: str | None = None,
+        choices: list[str] | None = None,
+        is_password: bool = False,
+        validator: Callable[[str], str] | None = None,
+        completer: Callable[[str], str] | None = None,
+        message_prefix: str | None = None,
+        message_suffix: str | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
+    ) -> str:
+        """Asks for input message."""
+
+        message = "" if message is None else message
+        message_prefix = "" if message_prefix is None else message_prefix
+        message_suffix = ":" if message_suffix is None else message_suffix
+        prefix = "\n" if prefix is None else prefix
+        suffix = "" if suffix is None else suffix
+
+        message = message_prefix + message + message_suffix
+
+        if is_password:
+            question = questionary.password(
+                message,
+                validate=validator,
+            )
+        else:
+            question = questionary.text(
+                message,
+                validate=validator,
+            )
+
+        if prefix:
+            await cls.print(prefix=prefix, suffix="")
+
+        answer = await question.ask_async(patch_stdout=True)
+
+        if suffix:
+            await cls.print(prefix="", suffix=suffix)
+
+        if not answer and default:
+            return default
+
+        return answer or ""
+
+    @classmethod
+    async def select[Value](
+        cls,
+        options: Sequence[tuple[Value, str]],
+        *,
+        default: Value | None = None,
+        title: str | None = None,
+        message: str | None = None,
+        message_prefix: str | None = None,
+        message_suffix: str | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
+    ) -> Value:
+        """Asks for option choice."""
+
+        message = "" if message is None else _("Select option")
+        message_prefix = "" if message_prefix is None else message_prefix
+        message_suffix = ":" if message_suffix is None else message_suffix
+        prefix = "\n" if prefix is None else prefix
+        suffix = "" if suffix is None else suffix
+
+        message = message_prefix + message + message_suffix
+
+        if default and default not in {opt[0] for opt in options}:
+            options = (*options, (default, str(default)))
+
+        choices: list[questionary.Choice] = []
+        default_choice = None
+
+        for opt_value, opt_title in options:
+            opt_choice = questionary.Choice(opt_title, opt_value)
+            choices.append(opt_choice)
+
+            if opt_value == default:
+                default_choice = opt_choice
+
+        question = questionary.select(
+            message=message,
+            choices=choices,
+            default=default_choice,
+            instruction=_("(Use arrow keys)"),
+        )
+
+        if prefix:
+            await cls.print(prefix=prefix, suffix="")
+
+        answer = await question.ask_async(patch_stdout=True)
+
+        if suffix:
+            await cls.print(prefix="", suffix=suffix)
+
+        return answer
+
+    @classmethod
+    async def confirm(
+        cls,
+        message: str | None = None,
+        *,
+        default: bool | None = None,
+        message_prefix: str | None = None,
+        message_suffix: str | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
+    ) -> bool:
+        """Asks for confirm action."""
+
+        message = message or ""
+        message_prefix = "" if message_prefix is None else message_prefix
+        message_suffix = ":" if message_suffix is None else message_suffix
+        prefix = "\n" if prefix is None else prefix
+        suffix = "" if suffix is None else suffix
+
+        message = message_prefix + message + message_suffix
+        default = True if default is None else default
+
+        question = questionary.confirm(message, default=default)
+
+        if prefix:
+            await cls.print(prefix=prefix, suffix="")
+
+        answer = await question.ask_async(patch_stdout=True)
+
+        if suffix:
+            await cls.print(prefix=prefix, suffix="")
+
+        return answer
+
+    @classmethod
+    async def create_progress_bar(
+        cls,
+        items: AsyncIterable[Any] | None = None,
+        *,
+        total: int | None = None,
+        description: str | None = None,
+        prefix: str | None = None,
+        suffix: str | None = None,
+    ) -> CLIProgressBar:
+        """Creates progress bar."""
+
+        return await CLIProgressBar.create(
+            items,
+            total=total,
+            description=description,
+            prefix=prefix,
+            suffix=suffix,
+        )

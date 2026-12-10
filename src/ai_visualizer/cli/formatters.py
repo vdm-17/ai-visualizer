@@ -1,7 +1,8 @@
 """Formatter."""
 
 from gettext import gettext as _
-from typing import Any
+from types import UnionType
+from typing import Any, get_args, get_origin
 
 import cyclopts
 import cyclopts.help
@@ -29,10 +30,23 @@ class HelpFormatter:
         table = Table(show_header=True, header_style="bold magenta")
 
         table.add_column(_("Option"), style="cyan", no_wrap=True)
+        table.add_column(_("Type"), style="white")
+        table.add_column(_("Default"), style="white")
         table.add_column(_("Description"), style="white")
 
         for entry in panel.entries:
             name = " ".join(entry.display_labels)
+
+            if get_origin(entry.type) == UnionType:
+                _type = " | ".join(
+                    [t.__name__.split(".")[-1] for t in get_args(entry.type)]
+                )
+            elif isinstance(entry.type, type):
+                _type = entry.type.__name__.split(".")[-1]
+            else:
+                _type = str(entry.type)
+
+            default = str(entry.default)
 
             desc = ""
             if entry.description:
@@ -45,7 +59,7 @@ class HelpFormatter:
                 else:
                     desc = str(entry.description)
 
-            table.add_row(name, desc)
+            table.add_row(name, _type, default, desc)
 
         panel_title = panel.title or _("Options")
         styled_panel = Panel(
@@ -93,6 +107,7 @@ def error_formatter(err: cyclopts.CycloptsError) -> Panel:
 
     match err:
         case cyclopts.ValidationError():
+            print(err)
             title = _("Validation error")
             text = (
                 _("Value") + f" [bold]{err.value}[/bold] " + _("is invalid.")

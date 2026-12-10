@@ -13,6 +13,12 @@ ENV PYTHONUNBUFFERED=1 \
 USER app
 
 FROM python:3.14.0-slim-trixie AS production-build
+RUN rm -f /etc/apt/apt.conf.d/docker-clean; \
+    echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends git
 COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /uvx /bin/
 ENV UV_PYTHON_DOWNLOADS=0 \
     UV_COMPILE_BYTECODE=1 \

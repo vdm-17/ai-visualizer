@@ -1,6 +1,8 @@
 """Settings."""
 
+from dataclasses import field
 from enum import StrEnum
+from gettext import gettext as _
 from typing import Annotated
 
 from langcodes import tag_is_valid
@@ -31,13 +33,22 @@ class VisualizationQuality(StrEnum):
     MAX = "max"
 
 
-@dataclass(slots=True, frozen=True, kw_only=True)
+@dataclass(slots=True, kw_only=True)
 class VisualizationSettings:
     """Visualization settings."""
 
-    quality: VisualizationQuality = VisualizationQuality.MEDIUM
-    lang: ValidLanguage = "eng"
-    user_instructions: str | None = None
+    quality: VisualizationQuality = field(
+        default=VisualizationQuality.MEDIUM,
+        metadata={"help": _("Visualization quality")},
+    )
+    lang: ValidLanguage = field(
+        default="eng",
+        metadata={"help": _("Visualization lang")},
+    )
+    user_instructions: str | None = field(
+        default=None,
+        metadata={"help": _("User instructions to LLM")},
+    )
 
 
 class OutputFormat(StrEnum):
@@ -58,20 +69,41 @@ class BuiltinOutputThemeName(StrEnum):
     MODERN = "modern"
 
 
-@dataclass(slots=True, frozen=True, kw_only=True)
+@dataclass(slots=True, kw_only=True)
 class RenderingSettings:
     """Rendering settings."""
 
-    output_format: OutputFormat = OutputFormat.PDF
-    output_theme_name: str = BuiltinOutputThemeName.CLASSIC
-    width: int | None = None
-    height: int | None = None
-    scale: int | None = None
-    background_color: str | None = None
+    output_format: OutputFormat = field(
+        default=OutputFormat.PDF,
+        metadata={"help": _("Output format")},
+    )
+    output_theme_name: str = field(
+        default=BuiltinOutputThemeName.CLASSIC,
+        metadata={"help": _("Output theme name")},
+    )
+    width: int | None = field(
+        default=None,
+        metadata={"help": _("Output width")},
+    )
+    height: int | None = field(
+        default=None,
+        metadata={"help": _("Output height")},
+    )
+    scale: int | None = field(
+        default=None,
+        metadata={"help": _("Output scale")},
+    )
+    background_color: str | None = field(
+        default=None,
+        metadata={"help": _("Background color")},
+    )
 
 
-@dataclass(slots=True, frozen=True, kw_only=True)
+@dataclass(slots=True, kw_only=True)
 class CachingSettings:
     """Caching settings."""
 
-    use_cached_visualization: bool = False
+    use_cached_visualization: bool = field(
+        default=False,
+        metadata={"help": _("Use cached visualization")},
+    )

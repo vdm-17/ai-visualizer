@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 from typing import Self
@@ -135,7 +134,6 @@ class CacheUnitsGroupBase[**LoadingParams = ...](
             await top_unit.save()
 
 
-@lru_cache
 def _get_visualization_id(
     description: str,
     settings: VisualizationSettings,
