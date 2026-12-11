@@ -32,7 +32,8 @@ class CLIProgressBar:
     ) -> None:
         prefix = "\n" if prefix is None else prefix
 
-        CONSOLE.print(prefix, end="")
+        if prefix:
+            CONSOLE.print(end=prefix)
 
         self._progress = Progress(console=ERROR_CONSOLE)
         self._progress.start()
@@ -55,7 +56,7 @@ class CLIProgressBar:
     ) -> CLIProgressBar:
         """Creates bar."""
 
-        return await CLIProgressBar.create(
+        return CLIProgressBar(
             items,
             total=total,
             description=description,
@@ -87,7 +88,8 @@ class CLIProgressBar:
         self._progress.remove_task(self._task_id)
         self._progress.stop()
 
-        CONSOLE.print(self._suffix, end="")
+        if self._suffix:
+            CONSOLE.print(end=self._suffix)
 
 
 class CLIManager:
@@ -206,7 +208,7 @@ class CLIManager:
     ) -> Value:
         """Asks for option choice."""
 
-        message = "" if message is None else _("Select option")
+        message = "" if message is None else message
         message_prefix = "" if message_prefix is None else message_prefix
         message_suffix = ":" if message_suffix is None else message_suffix
         prefix = "\n" if prefix is None else prefix
@@ -260,7 +262,7 @@ class CLIManager:
 
         message = message or ""
         message_prefix = "" if message_prefix is None else message_prefix
-        message_suffix = ":" if message_suffix is None else message_suffix
+        message_suffix = "?" if message_suffix is None else message_suffix
         prefix = "\n" if prefix is None else prefix
         suffix = "" if suffix is None else suffix
 
