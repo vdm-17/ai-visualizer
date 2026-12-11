@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterable, Callable, Sequence
 from gettext import gettext as _
+from pathlib import Path
 from typing import Any, Self
 
 import questionary
@@ -100,6 +101,7 @@ class CLIManager:
         *,
         prefix: str | None = None,
         suffix: str | None = None,
+        **kwargs: Any,
     ) -> None:
         """Prints message."""
 
@@ -119,20 +121,19 @@ class CLIManager:
             CONSOLE.print(message, style=message_style, end="")
 
     @classmethod
-    async def input(
+    async def input[Value = str](
         cls,
         message: str | None = None,
         *,
-        default: str | None = None,
-        choices: list[str] | None = None,
+        default: Value | None = None,
         is_password: bool = False,
-        validator: Callable[[str], str] | None = None,
-        completer: Callable[[str], str] | None = None,
+        validator: Callable[[str], Value] | None = None,
         message_prefix: str | None = None,
         message_suffix: str | None = None,
         prefix: str | None = None,
         suffix: str | None = None,
-    ) -> str:
+        **kwargs: Any,
+    ) -> Value:
         """Asks for input message."""
 
         message = "" if message is None else message
@@ -148,6 +149,8 @@ class CLIManager:
                 message,
                 validate=validator,
             )
+        elif validator is Path:
+            question = questionary.path(message)
         else:
             question = questionary.text(
                 message,
@@ -165,7 +168,7 @@ class CLIManager:
         if not answer and default:
             return default
 
-        return answer or ""
+        return answer
 
     @classmethod
     async def select[Value](
@@ -173,12 +176,12 @@ class CLIManager:
         options: Sequence[tuple[Value, str]],
         *,
         default: Value | None = None,
-        title: str | None = None,
         message: str | None = None,
         message_prefix: str | None = None,
         message_suffix: str | None = None,
         prefix: str | None = None,
         suffix: str | None = None,
+        **kwargs: Any,
     ) -> Value:
         """Asks for option choice."""
 
@@ -230,6 +233,7 @@ class CLIManager:
         message_suffix: str | None = None,
         prefix: str | None = None,
         suffix: str | None = None,
+        **kwargs: Any,
     ) -> bool:
         """Asks for confirm action."""
 
@@ -263,6 +267,7 @@ class CLIManager:
         description: str | None = None,
         prefix: str | None = None,
         suffix: str | None = None,
+        **kwargs: Any,
     ) -> CLIProgressBar:
         """Creates progress bar."""
 

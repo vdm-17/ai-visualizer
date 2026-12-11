@@ -49,7 +49,7 @@ build-backend = "uv_build"
 package = true
 
 [tool.uv.sources]
-interaction-models = { git="https://github.com/vdm-17/interaction-models.git", rev = "de6cb45f3b60e3aab4c55aa917962f24d61c50a5" }
+interaction-models = { git="https://github.com/vdm-17/interaction-models.git", rev = "d6ccf6e8711a7a15788577149345ec8fb8d79159" }
 
 [tool.pyright]
 pythonVersion = "3.13"

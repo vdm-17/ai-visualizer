@@ -4,7 +4,7 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import Annotated
 
-from cyclopts import App, Group, Parameter
+from cyclopts import App, Group, Parameter, ValidationError
 
 from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
@@ -59,7 +59,9 @@ async def visualize(
     rendering_settings: Annotated[
         RenderingSettings | None,
         Parameter(
-            name="*", short_alias=True, group=Group(_("Rendering settings"))
+            name="*",
+            short_alias=True,
+            group=Group(_("Rendering settings")),
         ),
     ] = None,
     caching_settings: Annotated[
@@ -129,9 +131,17 @@ async def visualize(
             caching_settings = await input_caching_settings(
                 caching_settings or CachingSettings(),
             )
-
-        if title is None or description is None:
-            raise AIVisualizerError
+        elif title is None:
+            raise ValidationError(
+                _("Interaction mode is disabled. Title must be specified.")
+            )
+        elif description is None:
+            raise ValidationError(
+                _(
+                    "Interaction mode is disabled. "
+                    "Description must be specified."
+                )
+            )
 
         await core.visualize(
             title,
