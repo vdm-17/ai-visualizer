@@ -1,6 +1,7 @@
 """Settings."""
 
 from gettext import gettext as _
+from pathlib import Path
 
 from interaction_models import MessageType
 
@@ -37,14 +38,24 @@ async def input_description(
     )
 
 
+async def input_output_dir(
+    default: Path | None,
+) -> Path:
+    """Inputs output directory path."""
+
+    return await CLIManager.input(
+        _("Enter output directory path"),
+        default=default,
+        validator=Path,
+    )
+
+
 async def input_visualization_settings(
     defaults: VisualizationSettings,
 ) -> VisualizationSettings:
     """Inputs visualization settings."""
 
-    await CLIManager.print(
-        _("Visualization settings"), MessageType.TITLE_LEVEL_1
-    )
+    await CLIManager.print(_("Visualization settings"), MessageType.TITLE)
 
     quality_options: list[tuple[VisualizationQuality, str]] = [
         (VisualizationQuality.MINIMAL, _("minimal")),
@@ -85,7 +96,7 @@ async def input_rendering_settings(
 ) -> RenderingSettings:
     """Inputs serialization settings."""
 
-    await CLIManager.print(_("Rendering settings"), MessageType.TITLE_LEVEL_1)
+    await CLIManager.print(_("Rendering settings"), MessageType.TITLE)
 
     output_format = await CLIManager.select(
         [
@@ -112,7 +123,7 @@ async def input_rendering_settings(
 async def input_caching_settings(defaults: CachingSettings) -> CachingSettings:
     """Inputs caching settings."""
 
-    await CLIManager.print(_("Caching settings"), MessageType.TITLE_LEVEL_1)
+    await CLIManager.print(_("Caching settings"), MessageType.TITLE)
 
     use_cached_visualization = await CLIManager.confirm(
         _("Use cached visualization?"),

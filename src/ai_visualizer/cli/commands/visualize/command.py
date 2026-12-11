@@ -101,6 +101,7 @@ async def visualize(
     from .settings import (
         input_caching_settings,
         input_description,
+        input_output_dir,
         input_rendering_settings,
         input_title,
         input_visualization_settings,
@@ -112,6 +113,7 @@ async def visualize(
         if interactive:
             title = await input_title(title)
             description = await input_description(description)
+            output_dir = await input_output_dir(output_dir)
 
             visualization_settings = (
                 visualization_settings or VisualizationSettings()

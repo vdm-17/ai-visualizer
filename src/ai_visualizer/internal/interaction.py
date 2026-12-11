@@ -148,7 +148,10 @@ class CLIManager:
             question = questionary.password(
                 message,
             )
-        elif get_type_hints(validator).get("return") is Path:
+        elif (
+            validator is Path
+            or get_type_hints(validator).get("return") is Path
+        ):
             question = questionary.path(message)
         else:
             question = questionary.text(
