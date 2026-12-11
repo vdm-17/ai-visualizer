@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterable, Callable, Sequence
 from gettext import gettext as _
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Self, get_type_hints
 
 import questionary
 from interaction_models import MessageType
@@ -121,13 +121,13 @@ class CLIManager:
             CONSOLE.print(message, style=message_style, end="")
 
     @classmethod
-    async def input[Value = str](
+    async def input[Value](
         cls,
         message: str | None = None,
         *,
         default: Value | None = None,
         is_password: bool = False,
-        validator: Callable[[str], Value] | None = None,
+        validator: Callable[[str], Value] = lambda v: v,
         message_prefix: str | None = None,
         message_suffix: str | None = None,
         prefix: str | None = None,
@@ -147,26 +147,44 @@ class CLIManager:
         if is_password:
             question = questionary.password(
                 message,
-                validate=validator,
             )
-        elif validator is Path:
+        elif get_type_hints(validator).get("return") is Path:
             question = questionary.path(message)
         else:
             question = questionary.text(
                 message,
-                validate=validator,
             )
 
         if prefix:
             await cls.print(prefix=prefix, suffix="")
 
-        answer = await question.ask_async(patch_stdout=True)
+        while True:
+            answer_input = await question.ask_async(patch_stdout=True)
+
+            if not answer_input and default is not None:
+                return default
+
+            try:
+                answer = validator(answer_input)
+            except Exception as e:  # noqa: BLE001
+                if validator is int:
+                    message = _("Please, enter valid integer number")
+                elif validator is Path:
+                    message = _("Please, enter valid path")
+                else:
+                    message = str(e)
+
+                await cls.print(
+                    message,
+                    MessageType.EXCEPTION,
+                    prefix="",
+                    suffix="\n",
+                )
+            else:
+                break
 
         if suffix:
             await cls.print(prefix="", suffix=suffix)
-
-        if not answer and default:
-            return default
 
         return answer
 
