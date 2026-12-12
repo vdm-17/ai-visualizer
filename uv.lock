@@ -50,7 +50,7 @@ requires-dist = [
     { name = "aiofiles", specifier = ">=25.1.0" },
     { name = "cyclopts", specifier = ">=5.7.3" },
     { name = "httpx2", specifier = ">=2.16.2" },
-    { name = "interaction-models", git = "https://github.com/vdm-17/interaction-models.git?rev=ed121ee8fb324f567f2ce4197fcb0230200ebe80" },
+    { name = "interaction-models", git = "https://github.com/vdm-17/interaction-models.git?rev=2b2a78474bda0de62b72e650fd7b29a0eae0b25f" },
     { name = "keyring", specifier = ">=25.7.0" },
     { name = "langcodes", extras = ["data"], specifier = ">=3.5.1" },
     { name = "mermaidx", specifier = ">=0.11.3" },
@@ -588,7 +588,7 @@ wheels = [
 [[package]]
 name = "interaction-models"
 version = "0.1.0"
-source = { git = "https://github.com/vdm-17/interaction-models.git?rev=ed121ee8fb324f567f2ce4197fcb0230200ebe80#ed121ee8fb324f567f2ce4197fcb0230200ebe80" }
+source = { git = "https://github.com/vdm-17/interaction-models.git?rev=2b2a78474bda0de62b72e650fd7b29a0eae0b25f#2b2a78474bda0de62b72e650fd7b29a0eae0b25f" }
 
 [[package]]
 name = "isort"
