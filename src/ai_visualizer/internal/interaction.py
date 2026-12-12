@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Self, get_type_hints
 
 import questionary
-from interaction_models import MessageType
+from interaction_models.settings import MessageType
 from rich.console import Console
 from rich.progress import Progress
 
@@ -44,27 +44,7 @@ class CLIProgressBar:
             total=total, description=(description or "")
         )
 
-    @classmethod
-    async def create(
-        cls,
-        items: AsyncIterable[Any] | None = None,
-        *,
-        total: int | None = None,
-        description: str | None = None,
-        prefix: str | None = None,
-        suffix: str | None = None,
-    ) -> CLIProgressBar:
-        """Creates bar."""
-
-        return CLIProgressBar(
-            items,
-            total=total,
-            description=description,
-            prefix=prefix,
-            suffix=suffix,
-        )
-
-    async def __aiter__(self) -> Self:
+    def __aiter__(self) -> Self:
         return self
 
     async def __anext__(self) -> Any:
@@ -294,7 +274,7 @@ class CLIManager:
     ) -> CLIProgressBar:
         """Creates progress bar."""
 
-        return await CLIProgressBar.create(
+        return CLIProgressBar(
             items,
             total=total,
             description=description,

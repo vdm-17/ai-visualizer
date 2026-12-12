@@ -7,7 +7,9 @@ import os
 from pathlib import Path
 
 import pydantic_ai
-from interaction_models import AsyncInteractionManagerBase
+from interaction_models.managers.asynchronous import (
+    AsyncInteractionManagerBase,
+)
 from pydantic import BaseModel, SkipValidation
 
 from ai_visualizer.api import Visualizer

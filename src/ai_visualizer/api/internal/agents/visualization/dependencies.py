@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 
-from interaction_models import AsyncInteractionManagerBase
+from interaction_models.managers.asynchronous import (
+    AsyncInteractionManagerBase,
+)
 from pydantic_ai.providers import Provider as LLMProvider
 
 from ai_visualizer.config import (

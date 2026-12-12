@@ -5,7 +5,10 @@ from pathlib import Path, PurePath
 
 import aiofiles
 import mermaidx  # pyright: ignore[reportMissingTypeStubs]
-from interaction_models import AsyncInteractionManagerBase, MessageType
+from interaction_models.managers.asynchronous import (
+    AsyncInteractionManagerBase,
+)
+from interaction_models.settings import MessageType
 from pydantic import BaseModel, Field, SkipValidation
 from pydantic_ai import AgentRunError
 

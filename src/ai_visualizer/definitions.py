@@ -1,6 +1,6 @@
 """Definitions."""
 
-from interaction_models import MessageType
+from interaction_models.settings import MessageType
 from rich.style import Style
 from rich.theme import Theme
 
