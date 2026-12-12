@@ -35,9 +35,6 @@ async def correct_output_mermaid(
     except MermaidValidationError:
         pass
 
-    if validate_mermaid(code):
-        return code
-
     mermaid_correction_llm_model = get_llm_model(
         ctx.deps.mermaid_correction_agent_config.llm_model,
         ctx.deps.llm_provider,
@@ -54,14 +51,16 @@ async def correct_output_mermaid(
         )
 
     try:
-        agent_response = await MERMAID_CORRECTION_AGENT.run(
-            code,
-            model=mermaid_correction_llm_model,
-            model_settings=mermaid_correction_llm_model_settings,
-            deps=mermaid_correction_deps,
-            usage=ctx.usage,
-        )
+        corrected_code = (
+            await MERMAID_CORRECTION_AGENT.run(
+                code,
+                model=mermaid_correction_llm_model,
+                model_settings=mermaid_correction_llm_model_settings,
+                deps=mermaid_correction_deps,
+                usage=ctx.usage,
+            )
+        ).output
     except AgentRunError as e:
         raise ModelRetry(str(e))
 
-    return agent_response.output
+    return corrected_code

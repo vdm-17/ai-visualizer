@@ -1,6 +1,6 @@
 """Mermaid validation."""
 
-import mermaidx  # pyright: ignore[reportMissingTypeStubs]
+import mermaidx
 
 from .errors import InternalError
 

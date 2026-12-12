@@ -55,10 +55,10 @@ interaction-models = { git="https://github.com/vdm-17/interaction-models.git", r
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
 include = ["src", "tests", "scripts", "bundle", "installer"]
-exclude = ["**/__pycache__", "**/node_modules", "**/.*", ".venv", "build", "dist"]
+exclude = ["**/__pycache__", "**/node_modules", "**/.*", ".venv", "typings", "build", "dist"]
 
 [tool.ruff]
-extend-exclude = ["tests/data"]
+extend-exclude = ["typings"]
 line-length = 79
 
 [tool.ruff.lint]

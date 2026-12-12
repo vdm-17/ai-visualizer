@@ -50,15 +50,17 @@ async def generate_visualization(
             _("Generating mermaid code...")
         )
 
-    agent_response = await MERMAID_GENERATION_AGENT.run(
-        diagram_description,
-        model=mermaid_generation_llm_model,
-        model_settings=mermaid_generation_llm_model_settings,
-        deps=mermaid_generation_deps,
-        usage=ctx.usage,
-    )
+    mermaid_code = (
+        await MERMAID_GENERATION_AGENT.run(
+            diagram_description,
+            model=mermaid_generation_llm_model,
+            model_settings=mermaid_generation_llm_model_settings,
+            deps=mermaid_generation_deps,
+            usage=ctx.usage,
+        )
+    ).output
 
     return Visualization(
         title=ctx.deps.title,
-        mermaid_code=agent_response.output,
+        mermaid_code=mermaid_code,
     )
