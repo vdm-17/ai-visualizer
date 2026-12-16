@@ -2,9 +2,11 @@
 
 from pydantic_ai import Agent, ModelRetry, RunContext
 
-from ai_visualizer.api.internal.mermaid_doc import load_mermaid_doc
-from ai_visualizer.api.internal.mermaid_validation import (
-    MermaidValidationError,
+from ai_visualizer.api.internal.services.mermaid_doc_loader import (
+    load_mermaid_doc,
+)
+from ai_visualizer.api.internal.services.mermaid_validator import (
+    ValidationError,
     validate_mermaid,
 )
 
@@ -17,7 +19,7 @@ def _validate_output_mermaid(mermaid_code: str) -> str:
 
     try:
         return validate_mermaid(mermaid_code)
-    except MermaidValidationError as e:
+    except ValidationError as e:
         raise ModelRetry(str(e))
 
 

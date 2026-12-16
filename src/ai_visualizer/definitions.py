@@ -4,6 +4,14 @@ from interaction_models.settings import MessageType
 from rich.style import Style
 from rich.theme import Theme
 
+ROOT_PACKAGE = ".".join(__name__.split(".")[:-1])
+
+LOCALE_DOMAIN = ROOT_PACKAGE
+LOCALIZABLE_PACKAGES = tuple(
+    [f"{ROOT_PACKAGE}.{package}" for package in ("api", "application", "cli")]
+)
+DEFAULT_LOCALE = "en"
+
 CLI_THEME = Theme(
     {
         "cyclopts.default": Style(color="blue", bold=True),

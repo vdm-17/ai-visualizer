@@ -1,15 +1,16 @@
 """Version command."""
 
+from gettext import gettext as _
+
 from cyclopts import App
 
 from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
-    VERSION_COMMAND_DESCRIPTION,
 )
 
 APP = App(
     name=["--version", "-v"],
-    help=VERSION_COMMAND_DESCRIPTION,
+    help=_("Shows version"),
     group=DEFAULT_PARAMS_GROUP,
 )
 

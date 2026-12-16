@@ -30,11 +30,11 @@ class VisualizerConfig(GeneralConfig):
     @classmethod
     def load(
         cls,
-        user_config: Mapping[Any, Any] | None = None,
+        config_map: Mapping[Any, Any] | None = None,
     ) -> VisualizerConfig:
         """Loads configuration."""
 
         try:
-            return VisualizerConfig.model_validate(user_config)
+            return VisualizerConfig.model_validate(config_map)
         except ValidationError as e:
             raise ConfigLoadingError from e

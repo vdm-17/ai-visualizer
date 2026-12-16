@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import cast
 
 import aiofiles
+import aiofiles.os
+import aiofiles.ospath
 import tomli_w
 from pydantic import (
     BaseModel,
@@ -21,6 +23,9 @@ from ai_visualizer.config import GeneralConfig
 
 from .definitions import APP_DIRS, EnvVariable
 from .errors import ApplicationError
+from .logger import LOGGER as PARENT_LOGGER
+
+LOGGER = PARENT_LOGGER.getChild("config")
 
 
 class ConfigError(ApplicationError):
@@ -65,7 +70,9 @@ class Config(GeneralConfig):
         cls,
         source_path: Path | None = None,
     ) -> Config:
-        """Loads config."""
+        """Loads configuration."""
+
+        LOGGER.debug("Loading configuration")
 
         if not source_path:
             source_path = Path(
@@ -73,26 +80,36 @@ class Config(GeneralConfig):
                 or APP_DIRS.user_config_path / "config.toml"
             )
 
-        if not (source_path.exists() and not source_path.is_dir()):
-            return Config()
+        if await aiofiles.ospath.exists(
+            source_path
+        ) and not await aiofiles.ospath.isdir(source_path):
+            try:
+                async with aiofiles.open(source_path, encoding="utf-8") as f:
+                    config_toml = await f.read()
+                    config_map = tomllib.loads(config_toml)
+            except (OSError, tomllib.TOMLDecodeError) as e:
+                raise ConfigLoadingError from e
 
-        try:
-            async with aiofiles.open(source_path, encoding="utf-8") as f:
-                config_toml = await f.read()
-                config = tomllib.loads(config_toml)
-        except (OSError, tomllib.TOMLDecodeError) as e:
-            raise ConfigLoadingError from e
+            try:
+                config = Config.model_validate(config_map)
+            except ValidationError as e:
+                raise ConfigLoadingError from e
+        else:
+            config = Config()
 
-        try:
-            return Config.model_validate(config)
-        except ValidationError as e:
-            raise ConfigLoadingError from e
+        LOGGER.debug("Configuration loaded successfully")
+
+        return config
 
     @classmethod
     async def generate_default(cls, output_path: Path) -> None:
         """Generates default config."""
 
+        LOGGER.debug("Generating default configuration")
+
         await Config().save(output_path)
+
+        LOGGER.debug("Default configuration generated successfully")
 
     @model_serializer
     def _serialize(self) -> dict[str, object]:
@@ -131,7 +148,9 @@ class Config(GeneralConfig):
         return tomli_w.dumps(self.model_dump())
 
     async def save(self, output_path: Path | None = None) -> None:
-        """Saves config."""
+        """Saves configuration."""
+
+        LOGGER.debug("Saving configuration")
 
         if not output_path:
             output_path = _get_source_path()
@@ -139,9 +158,12 @@ class Config(GeneralConfig):
         config_toml = self.get_toml_text()
 
         try:
-            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+            if not await aiofiles.ospath.exists(output_path.parent):
+                await aiofiles.os.mkdir(output_path.parent)
 
             async with aiofiles.open(output_path, "w", encoding="utf-8") as f:
                 await f.write(config_toml)
         except OSError as e:
             raise ConfigSavingError from e
+
+        LOGGER.debug("Configuration saved successfully")

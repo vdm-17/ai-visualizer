@@ -13,6 +13,7 @@ from ..mermaid_generation import (
     MermaidGenerationDependencies,
 )
 from .dependencies import Dependencies
+from .logger import LOGGER
 
 
 async def generate_visualization(
@@ -26,6 +27,8 @@ async def generate_visualization(
     Returns a detailed error traceback to the LLM if parsing fails,
     enabling self-correction.
     """
+
+    LOGGER.debug(f'Generating "{ctx.deps.title}" visualization')
 
     mermaid_generation_deps = MermaidGenerationDependencies(
         lang=ctx.deps.lang,
@@ -50,17 +53,26 @@ async def generate_visualization(
             _("Generating mermaid code...")
         )
 
+    LOGGER.debug("Generating mermaid code")
+
     mermaid_code = (
         await MERMAID_GENERATION_AGENT.run(
             diagram_description,
             model=mermaid_generation_llm_model,
             model_settings=mermaid_generation_llm_model_settings,
             deps=mermaid_generation_deps,
-            usage=ctx.usage,
         )
     ).output
 
-    return Visualization(
+    LOGGER.debug("Mermaid code generated successfully")
+
+    visualization = Visualization(
         title=ctx.deps.title,
         mermaid_code=mermaid_code,
     )
+
+    LOGGER.debug(
+        f'"{visualization.title}" visualization generated successfully'
+    )
+
+    return visualization

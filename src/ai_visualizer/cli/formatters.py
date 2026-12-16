@@ -29,9 +29,13 @@ class HelpFormatter:
 
         table = Table(show_header=True, header_style="bold magenta")
 
-        table.add_column(_("Option"), style="cyan", no_wrap=True)
-        table.add_column(_("Type"), style="white")
-        table.add_column(_("Default"), style="white")
+        if panel.format == "command":
+            table.add_column(_("Command"), style="cyan", no_wrap=True)
+        else:
+            table.add_column(_("Parameter"), style="cyan", no_wrap=True)
+            table.add_column(_("Type"), style="white")
+            table.add_column(_("Default"), style="white")
+
         table.add_column(_("Description"), style="white")
 
         for entry in panel.entries:
@@ -59,7 +63,10 @@ class HelpFormatter:
                 else:
                     desc = str(entry.description)
 
-            table.add_row(name, _type, default, desc)
+            if panel.format == "command":
+                table.add_row(name, desc)
+            else:
+                table.add_row(name, _type, default, desc)
 
         panel_title = panel.title or _("Options")
         styled_panel = Panel(

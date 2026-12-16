@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
+from typing import Literal, overload
 
 import pydantic_ai
 from interaction_models.managers.asynchronous import (
@@ -16,7 +17,6 @@ from ai_visualizer.api import Visualizer
 from ai_visualizer.api.config import VisualizerConfig
 from ai_visualizer.api.credentials import VisualizerCredentials
 from ai_visualizer.settings import (
-    CachingSettings,
     RenderingSettings,
     VisualizationSettings,
 )
@@ -25,6 +25,8 @@ from .cache import Cache
 from .config import Config
 from .credentials import Credentials
 from .definitions import EnvVariable
+from .errors import VisualizerRunningError
+from .logger import LOGGER
 from .output_themes import OutputThemes
 
 
@@ -44,20 +46,26 @@ class Application(BaseModel):
     ) -> Application:
         """Returns application."""
 
-        data = await asyncio.gather(
+        LOGGER.debug("Loading application")
+
+        credentials, config, output_themes, cache = await asyncio.gather(
             Credentials.load(),
             Config.load(),
             OutputThemes.load(),
             Cache.load(),
         )
 
-        return Application(
-            credentials=data[0],
-            config=data[1],
-            output_themes=data[2],
-            cache=data[3],
+        app = Application(
+            credentials=credentials,
+            config=config,
+            output_themes=output_themes,
+            cache=cache,
             interaction_manager=interaction_manager,
         )
+
+        LOGGER.debug("Application loaded successfully")
+
+        return app
 
     def _get_visualizer(self) -> Visualizer:
         """Returns visualizer."""
@@ -109,46 +117,94 @@ class Application(BaseModel):
             interaction_manager=self.interaction_manager,
         )
 
-    def _prepare_env(self) -> None:
-        """Prepares environment."""
-
-        pydantic_ai.BANNER_ENABLED = False
-
-    async def visualize(
+    @overload
+    async def run_visualizer(
+        self,
+        title: str | None = None,
+        description: str | None = None,
+        output_dir: str | os.PathLike[str] | None = None,
+        *,
+        visualization_settings: VisualizationSettings | None = None,
+        rendering_settings: RenderingSettings | None = None,
+        use_cached_visualization: bool = False,
+        verbose: bool = True,
+        interactive: Literal[True] = True,
+    ) -> Path: ...
+    @overload
+    async def run_visualizer(
         self,
         title: str,
         description: str,
-        output_dir: Path | None,
+        output_dir: str | os.PathLike[str] | None = None,
         *,
-        visualization_settings: VisualizationSettings | None,
-        rendering_settings: RenderingSettings | None,
-        caching_settings: CachingSettings | None,
-        verbose: bool,
+        visualization_settings: VisualizationSettings | None = None,
+        rendering_settings: RenderingSettings | None = None,
+        use_cached_visualization: bool = False,
+        verbose: bool = True,
+        interactive: Literal[False],
+    ) -> Path: ...
+    async def run_visualizer(
+        self,
+        title: str | None = None,
+        description: str | None = None,
+        output_dir: str | os.PathLike[str] | None = None,
+        *,
+        visualization_settings: VisualizationSettings | None = None,
+        rendering_settings: RenderingSettings | None = None,
+        use_cached_visualization: bool = False,
+        verbose: bool = True,
+        interactive: bool = True,
     ) -> Path:
-        """Visualizes information."""
+        """Runs visualizer."""
+
+        LOGGER.debug("Running visualizer")
 
         if not output_dir:
-            env_output_dir = os.getenv(EnvVariable.OUTPUT_DIR)
+            output_dir = os.getenv(EnvVariable.OUTPUT_DIR)
 
-            if env_output_dir:
-                output_dir = Path(env_output_dir)
-
-        if not output_dir:
+        if output_dir is None:
             output_dir = Path()
+        else:
+            output_dir = Path(output_dir)
 
-        self._prepare_env()
+        pydantic_ai.BANNER_ENABLED = False
+
         visualizer = self._get_visualizer()
 
-        visualization = await visualizer.visualize(
-            title,
-            description,
-            visualization_settings=visualization_settings,
-            caching_settings=caching_settings,
-            show_progress=verbose,
-        )
-        return await visualizer.save_visualization(
+        if interactive:
+            visualization = await visualizer.visualize(
+                title,
+                description,
+                visualization_settings,
+                use_cached_visualization=use_cached_visualization,
+                show_progress=verbose,
+                interactive=interactive,
+            )
+        elif title is None:
+            raise VisualizerRunningError(
+                "Interactive mode is disabled. Title must be specified."
+            )
+        elif description is None:
+            raise VisualizerRunningError(
+                "Interactive mode is disabled. Description must be specified."
+            )
+        else:
+            visualization = await visualizer.visualize(
+                title,
+                description,
+                visualization_settings,
+                use_cached_visualization=use_cached_visualization,
+                show_progress=verbose,
+                interactive=interactive,
+            )
+
+        output_path = await visualizer.save_visualization(
             visualization,
             output_dir,
             rendering_settings=rendering_settings,
             show_progress=verbose,
         )
+
+        LOGGER.debug("Visualizer running completed successfully")
+
+        return output_path

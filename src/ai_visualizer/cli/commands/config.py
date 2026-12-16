@@ -9,7 +9,7 @@ from cyclopts import App, Parameter
 from ai_visualizer.application.definitions import APP_NAME
 from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
-    HELP_COMMAND_DESCRIPTION,
+    HELP_DESCRIPTION,
 )
 from ai_visualizer.cli.formatters import HELP_FORMATTER
 
@@ -24,7 +24,7 @@ APP = App(
 @APP.command(
     name=["--help", "-h"],
     group=DEFAULT_PARAMS_GROUP,
-    help=HELP_COMMAND_DESCRIPTION,
+    help=HELP_DESCRIPTION,
 )
 def help() -> None:
     """Help command."""

@@ -4,8 +4,8 @@ from gettext import gettext as _
 
 from pydantic_ai import AgentRunError, ModelRetry, ModelSettings, RunContext
 
-from ai_visualizer.api.internal.mermaid_validation import (
-    MermaidValidationError,
+from ai_visualizer.api.internal.services.mermaid_validator import (
+    ValidationError,
     validate_mermaid,
 )
 from ai_visualizer.api.internal.settings import MermaidDiagramType
@@ -16,23 +16,26 @@ from ..mermaid_correction import (
     MermaidCorrectionDependencies,
 )
 from .dependencies import Dependencies
+from .logger import LOGGER
 
 
-async def correct_output_mermaid(
+async def correct_generated_mermaid(
     ctx: RunContext[Dependencies],
     code: str,
     diagram_type: MermaidDiagramType,
 ) -> str:
     """
-    Corrects mermaid code.
+    Corrects generated mermaid code.
 
     Returns a detailed error traceback to the LLM if normaliation fails,
     enabling self-correction.
     """
 
+    LOGGER.debug("Correcting generated mermaid code")
+
     try:
         return validate_mermaid(code)
-    except MermaidValidationError:
+    except ValidationError:
         pass
 
     mermaid_correction_llm_model = get_llm_model(
@@ -57,10 +60,11 @@ async def correct_output_mermaid(
                 model=mermaid_correction_llm_model,
                 model_settings=mermaid_correction_llm_model_settings,
                 deps=mermaid_correction_deps,
-                usage=ctx.usage,
             )
         ).output
     except AgentRunError as e:
         raise ModelRetry(str(e))
+
+    LOGGER.debug("Generated mermaid code corrected successfully")
 
     return corrected_code

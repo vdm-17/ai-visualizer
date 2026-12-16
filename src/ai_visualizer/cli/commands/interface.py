@@ -1,14 +1,18 @@
 """Interface command."""
 
+import asyncio
 from gettext import gettext as _
 from typing import Annotated, Any
 
 from cyclopts import App, Parameter
 
-from ai_visualizer.application.i18n import get_available_langs, get_translator
+from ai_visualizer.application.i18n import (
+    load_available_langs,
+    load_translator,
+)
 from ai_visualizer.cli.definitions import (
     DEFAULT_PARAMS_GROUP,
-    HELP_COMMAND_DESCRIPTION,
+    HELP_DESCRIPTION,
 )
 from ai_visualizer.cli.formatters import HELP_FORMATTER
 
@@ -23,7 +27,7 @@ APP = App(
 @APP.command(
     name=["--help", "-h"],
     group=DEFAULT_PARAMS_GROUP,
-    help=HELP_COMMAND_DESCRIPTION,
+    help=HELP_DESCRIPTION,
 )
 def help() -> None:
     """Help command."""
@@ -72,7 +76,7 @@ async def show_completion() -> None:
 def _validate_lang(type_: Any, value: Any) -> str | None:
     """Validates lang."""
 
-    available_langs: list[str] = get_available_langs()
+    available_langs: list[str] = asyncio.run(load_available_langs())
 
     if value is None or value in available_langs:
         return value
@@ -110,7 +114,7 @@ async def change_lang(
         raise SystemExit(1)
 
     if not lang:
-        available_langs: list[str] = get_available_langs()
+        available_langs: list[str] = await load_available_langs()
 
         lang = await CLIManager.select(
             [
@@ -128,7 +132,7 @@ async def change_lang(
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
-    _ = await get_translator()
+    _ = await load_translator()
 
     await CLIManager.print(
         _("Interface language changed successfully"),

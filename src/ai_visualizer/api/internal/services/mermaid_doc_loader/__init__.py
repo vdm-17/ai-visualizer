@@ -1,4 +1,4 @@
-"""Mermaid documention."""
+"""Mermaid documention loader."""
 
 from .loading import load_mermaid_doc
 

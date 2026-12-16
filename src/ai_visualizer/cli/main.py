@@ -9,7 +9,7 @@ from ai_visualizer.application.definitions import (
     get_app_description,
 )
 from ai_visualizer.application.i18n import configure_locale
-from ai_visualizer.application.logger import configure_root_logger
+from ai_visualizer.application.logger import configure_loggers
 from ai_visualizer.internal.interaction import CONSOLE, ERROR_CONSOLE
 
 from .definitions import (
@@ -23,7 +23,7 @@ from .formatters import HELP_FORMATTER, error_formatter
 async def _configure_env() -> None:
     """Configures environment."""
 
-    configure_root_logger()
+    await configure_loggers()
     await configure_locale()
 
 

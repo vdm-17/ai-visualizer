@@ -97,13 +97,3 @@ class RenderingSettings:
         default=None,
         metadata={"help": _("Background color")},
     )
-
-
-@dataclass(slots=True, kw_only=True)
-class CachingSettings:
-    """Caching settings."""
-
-    use_cached_visualization: bool = field(
-        default=False,
-        metadata={"help": _("Use cached visualization")},
-    )

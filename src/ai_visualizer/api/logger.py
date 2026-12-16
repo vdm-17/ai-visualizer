@@ -1,6 +1,5 @@
 """Logger."""
 
-from logging import getLogger
+from ..logger import LOGGER as PARENT_LOGGER
 
-LOGGER_NAME = ".".join(__name__.split(".")[:-1])
-LOGGER = getLogger(LOGGER_NAME)
+LOGGER = PARENT_LOGGER.getChild("api")

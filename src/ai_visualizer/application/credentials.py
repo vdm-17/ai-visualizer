@@ -19,6 +19,9 @@ from ai_visualizer.application.definitions import APP_NAME, EnvVariable
 from ai_visualizer.credentials import GeneralCredentials
 
 from .errors import ApplicationError
+from .logger import LOGGER as PARENT_LOGGER
+
+LOGGER = PARENT_LOGGER.getChild("credentials")
 
 _LLM_API_USERNAME = "llm-api"
 
@@ -49,6 +52,8 @@ class Credentials(GeneralCredentials):
     @classmethod
     async def load(cls, source_path: Path | None = None) -> Credentials:
         """Loads credentials."""
+
+        LOGGER.debug("Loading credentials")
 
         if source_path:
             try:
@@ -84,11 +89,17 @@ class Credentials(GeneralCredentials):
         if not llm_api_key:
             raise CredentialsLoadingError
 
-        return Credentials(llm_api_key=SecretStr(llm_api_key))
+        credentials = Credentials(llm_api_key=SecretStr(llm_api_key))
+
+        LOGGER.debug("Credentials loaded successfully")
+
+        return credentials
 
     @classmethod
     async def clear(cls) -> None:
         """Clears credentials."""
+
+        LOGGER.debug("Clearing credentials")
 
         try:
             keyring.delete_password(APP_NAME, _LLM_API_USERNAME)
@@ -97,8 +108,12 @@ class Credentials(GeneralCredentials):
         except NoKeyringError:
             raise BackendNotFoundError
 
+        LOGGER.debug("Credentials cleared successfully")
+
     async def save(self) -> None:
         """Saves credentials."""
+
+        LOGGER.debug("Saving credentials")
 
         try:
             keyring.set_password(
@@ -110,3 +125,5 @@ class Credentials(GeneralCredentials):
             raise CredentialsSavingError from e
         except NoKeyringError:
             raise BackendNotFoundError
+
+        LOGGER.debug("Credentials saved successfully")

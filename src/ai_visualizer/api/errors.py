@@ -16,7 +16,7 @@ class VisualizationError(VisualizerError):
 
 
 class VisualizationRenderingError(VisualizerError):
-    """Visualization rendering error."""
+    """Error: unable to render visualization."""
 
 
 class UnsupportedOutputThemeError(VisualizationRenderingError):

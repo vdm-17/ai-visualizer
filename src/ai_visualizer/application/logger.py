@@ -1,38 +1,64 @@
 """Logger."""
 
 import os
-from logging import DEBUG, Formatter, getLogger
+from logging import DEBUG, INFO, Formatter
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from ai_visualizer.logger import LOGGER as ROOT_LOGGER
+import aiofiles.os
+import aiofiles.ospath
 
+from ..logger import LOGGER as PARENT_LOGGER
 from .definitions import (
     APP_DIRS,
     EnvVariable,
 )
+from .errors import ApplicationError
 
-LOGGER = getLogger(__name__)
+LOGGER = PARENT_LOGGER.getChild("application")
 
 
-def configure_root_logger() -> None:
-    """Configures root logger."""
+class LoggerError(ApplicationError):
+    """Logger error."""
+
+
+class LoggersConfigurationError(LoggerError):
+    """Error: unable to configurate loggers."""
+
+
+async def configure_loggers() -> None:
+    """Configures loggers."""
 
     formatter = Formatter(
         "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
 
     log_dir = Path(os.getenv(EnvVariable.LOG_DIR) or APP_DIRS.user_log_dir)
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_path = log_dir / "app.log"
 
-    file_handler = RotatingFileHandler(
-        log_path,
+    try:
+        if not await aiofiles.ospath.exists(log_dir):
+            await aiofiles.os.mkdir(log_dir)
+    except OSError as e:
+        raise LoggersConfigurationError from e
+
+    debug_file_handler = RotatingFileHandler(
+        log_dir / "debug.log",
         maxBytes=1024**2,
         backupCount=5,
         encoding="utf-8",
     )
-    file_handler.setLevel(DEBUG)
-    file_handler.setFormatter(formatter)
+    debug_file_handler.setLevel(DEBUG)
+    debug_file_handler.setFormatter(formatter)
 
-    ROOT_LOGGER.addHandler(file_handler)
+    PARENT_LOGGER.addHandler(debug_file_handler)
+
+    info_file_handler = RotatingFileHandler(
+        log_dir / "info.log",
+        maxBytes=1024**2,
+        backupCount=5,
+        encoding="utf-8",
+    )
+    info_file_handler.setLevel(INFO)
+    info_file_handler.setFormatter(formatter)
+
+    PARENT_LOGGER.addHandler(info_file_handler)

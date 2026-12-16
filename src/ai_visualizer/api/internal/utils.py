@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import aiofiles.os
+import aiofiles.ospath
 from openai import AsyncOpenAI
 from pydantic import SecretStr
 from pydantic_ai.models import Model as LLMModel
@@ -13,6 +15,9 @@ from ai_visualizer.config import LLMAPIConfig, LLMProviderName
 from ai_visualizer.settings import OutputFormat
 
 from .errors import InternalError
+from .logger import LOGGER as PARENT_LOGGER
+
+LOGGER = PARENT_LOGGER.getChild("utils")
 
 
 class UtilsError(InternalError):
@@ -44,13 +49,15 @@ def get_llm_model(model_name: str, provider: LLMProvider) -> LLMModel:
     return infer_model(f"{provider.name}:{model_name}", lambda _: provider)
 
 
-def prepare_output_path(
+async def prepare_output_path(
     *,
     output_dir: Path,
     output_format: OutputFormat,
     output_title: str,
 ) -> Path:
     """Prepares output path."""
+
+    LOGGER.debug("Preparing output path")
 
     output_title = output_title.replace(" ", "-")
     output_title = "".join(
@@ -65,14 +72,20 @@ def prepare_output_path(
 
         output_path = Path(output_dir, resolved_output_name)
 
-        if not output_path.exists():
-            break
+        try:
+            if not await aiofiles.ospath.exists(output_path):
+                break
+        except OSError as e:
+            raise OutputPathPreparationError from e
 
         copies_count += 1
 
     try:
-        Path(output_dir).mkdir(parents=True, exist_ok=True)
+        if not await aiofiles.ospath.exists(output_dir):
+            await aiofiles.os.mkdir(output_dir)
     except OSError as e:
         raise OutputPathPreparationError from e
+
+    LOGGER.debug("Output path prepared successfully")
 
     return output_path
