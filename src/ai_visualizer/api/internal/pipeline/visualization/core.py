@@ -50,11 +50,11 @@ async def visualize_information(
         )
     elif title is None:
         raise VisualizationError(
-            "Interactive mode is disabled.Title must be specified."
+            "Interactive mode is disabled. Title must be specified."
         )
     elif description is None:
         raise VisualizationError(
-            "Interactive mode is disabled.Description must be specified."
+            "Interactive mode is disabled. Description must be specified."
         )
 
     if use_cached_visualization and cache:

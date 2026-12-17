@@ -121,6 +121,7 @@ class Visualizer(BaseModel):
                 interactive=interactive,
             )
         except Exception as e:
+            LOGGER.exception("Unable to visualize information")
             raise VisualizationError from e
 
         LOGGER.info("Information visualized successfully")

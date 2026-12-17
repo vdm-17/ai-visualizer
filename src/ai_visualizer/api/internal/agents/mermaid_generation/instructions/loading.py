@@ -39,20 +39,10 @@ async def _load_general_instructions(
     )
 
 
-async def _load_base_syntax_instructions() -> str:
-    """Loads base syntax instructions."""
+async def _load_syntax_instructions() -> str:
+    """Loads syntax instructions."""
 
-    return await _load_instruction("base-syntax", SOURCES_DIR)
-
-
-async def _load_diagram_syntax_instructions(
-    diagram_type: MermaidDiagramType,
-) -> str:
-    """Loads diagram instructions."""
-
-    source_dir = SOURCES_DIR / "diagram-syntax"
-
-    return await _load_instruction(diagram_type, source_dir)
+    return await _load_instruction("syntax", SOURCES_DIR)
 
 
 async def load_instructions(
@@ -63,8 +53,7 @@ async def load_instructions(
 
     items: list[str] = [
         await _load_general_instructions(diagram_type, lang),
-        await _load_base_syntax_instructions(),
-        await _load_diagram_syntax_instructions(diagram_type),
+        await _load_syntax_instructions(),
     ]
 
     return "\n\n".join(items)

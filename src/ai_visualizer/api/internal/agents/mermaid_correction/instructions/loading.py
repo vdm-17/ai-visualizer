@@ -22,26 +22,26 @@ async def _load_instruction(tag: str, source_dir: Path = SOURCES_DIR) -> str:
         raise InstructionsLoadingError from e
 
 
-async def _load_general_instructions() -> str:
+async def _load_general_instructions(diagram_type: MermaidDiagramType) -> str:
     """Loads general instructions."""
 
-    return await _load_instruction("general", SOURCES_DIR)
+    template = await _load_instruction("general", SOURCES_DIR)
+
+    return template.format(diagram_type=diagram_type)
 
 
-async def _load_diagram_instructions(diagram_type: MermaidDiagramType) -> str:
-    """Loads diagram instructions."""
+async def _load_syntax_instructions() -> str:
+    """Loads syntax instructions."""
 
-    source_dir = SOURCES_DIR / "diagram"
-
-    return await _load_instruction(diagram_type, source_dir)
+    return await _load_instruction("syntax", SOURCES_DIR)
 
 
 async def load_instructions(diagram_type: MermaidDiagramType) -> str:
     """Loads instructions."""
 
     items: list[str] = [
-        await _load_general_instructions(),
-        await _load_diagram_instructions(diagram_type),
+        await _load_general_instructions(diagram_type),
+        await _load_syntax_instructions(),
     ]
 
     return "\n\n".join(items)
