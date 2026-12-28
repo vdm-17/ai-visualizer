@@ -11,7 +11,6 @@ from ai_visualizer.cli.definitions import (
     HELP_DESCRIPTION,
 )
 from ai_visualizer.cli.formatters import HELP_FORMATTER
-from ai_visualizer.config import LLMProviderName
 
 from .logger import LOGGER as PARENT_LOGGER
 
@@ -42,20 +41,6 @@ def help() -> None:
 
 @APP.command(help=_("Setups credentials"))
 async def login(
-    llm_api_provider: Annotated[
-        LLMProviderName | None,
-        Parameter(
-            short_alias=True,
-            help=_("LLM API provider"),
-        ),
-    ] = None,
-    llm_api_base_url: Annotated[
-        str | None,
-        Parameter(
-            short_alias=True,
-            help=_("Path to a file with credentials"),
-        ),
-    ] = None,
     credentials_path: Annotated[
         Path | None,
         Parameter(
@@ -77,7 +62,8 @@ async def login(
     from interaction_models.settings import MessageType
     from pydantic import SecretStr
 
-    from ai_visualizer.application.config import Config, ConfigError
+    from ai_visualizer.application.configs import Configs
+    from ai_visualizer.application.configs.errors import ConfigError
     from ai_visualizer.application.credentials import (
         Credentials,
         CredentialsError,
@@ -85,50 +71,33 @@ async def login(
     from ai_visualizer.internal.interaction import CLIManager
 
     try:
-        config = await Config.load()
+        credentials = await Credentials.load(credentials_path)
+        configs = await Configs.load()
+
+        visualizer_config_name = await CLIManager.select(
+            [(name, name) for name in configs.visualizer_sources],
+            message=_("Select visualizer configuration name"),
+        )
+        visualizer_config = await configs.load_visualizer_config(
+            visualizer_config_name
+        )
 
         if interactive:
-            llm_api_provider = await CLIManager.select(
-                [(provider, provider) for provider in LLMProviderName],
-                default=(llm_api_provider or config.llm_api.provider),
-                message=_("Select LLM API provider"),
+            llm_api_keys: dict[str, SecretStr] = (
+                credentials.visualizer.llm_api_keys
+                if credentials.visualizer
+                else {}
             )
-        elif llm_api_provider is None:
-            await CLIManager.print(
-                _(
-                    "Interactive mode is disabled. "
-                    "LLM API provider must be specified."
-                ),
-                MessageType.EXCEPTION,
-            )
-            raise SystemExit(1)
-        else:
-            config.llm_api.provider = llm_api_provider
 
-        if interactive:
-            llm_api_base_url = await CLIManager.input(
-                _("Input LLM API base URL"),
-                default=(llm_api_base_url or config.llm_api.base_url),
-            )
-        elif llm_api_base_url is None:
-            await CLIManager.print(
-                _(
-                    "Interactive mode is disabled. "
-                    "LLM API provider must be specified."
-                ),
-                MessageType.EXCEPTION,
-            )
-            raise SystemExit(1)
-        else:
-            config.llm_api.base_url = llm_api_base_url
+            for api_key_name in visualizer_config.agents.api_key_names:
+                llm_api_keys[api_key_name] = await CLIManager.input(
+                    _("Enter") + f" {api_key_name} " + _("API key"),
+                    validator=SecretStr,
+                    default=llm_api_keys.get(api_key_name),
+                    is_password=True,
+                )
 
-        if interactive:
-            llm_api_key = await CLIManager.input(
-                _("Enter LLM API key"),
-                validator=SecretStr,
-                is_password=True,
-            )
-            credentials = Credentials(llm_api_key=llm_api_key)
+            credentials.visualizer = credentials.visualizer
         elif credentials_path is None:
             await CLIManager.print(
                 _(
@@ -138,8 +107,6 @@ async def login(
                 MessageType.EXCEPTION,
             )
             raise SystemExit(1)
-        else:
-            credentials = await Credentials.load(credentials_path)
 
         await credentials.save()
     except (ConfigError, CredentialsError) as e:
@@ -162,6 +129,7 @@ async def logout() -> None:
 
     from interaction_models.settings import MessageType
 
+    from ai_visualizer.application.configs.errors import ConfigError
     from ai_visualizer.application.credentials import (
         Credentials,
         CredentialsError,
@@ -169,8 +137,8 @@ async def logout() -> None:
     from ai_visualizer.internal.interaction import CLIManager
 
     try:
-        await Credentials.clear()
-    except CredentialsError as e:
+        await Credentials().clear()
+    except (ConfigError, CredentialsError) as e:
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 

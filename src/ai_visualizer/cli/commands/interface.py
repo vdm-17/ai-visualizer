@@ -1,6 +1,5 @@
 """Interface command."""
 
-import asyncio
 from gettext import gettext as _
 from typing import Annotated, Any
 
@@ -15,6 +14,10 @@ from ai_visualizer.cli.definitions import (
     HELP_DESCRIPTION,
 )
 from ai_visualizer.cli.formatters import HELP_FORMATTER
+
+from .logger import LOGGER as PARENT_LOGGER
+
+LOGGER = PARENT_LOGGER.getChild("version")
 
 APP = App(
     name="interface",
@@ -32,7 +35,11 @@ APP = App(
 def help() -> None:
     """Help command."""
 
+    LOGGER.info('Running "help"')
+
     APP.help_print()
+
+    LOGGER.info('Command "help" completed successfully')
 
 
 @APP.command(
@@ -43,18 +50,20 @@ def help() -> None:
 async def install_completion() -> None:
     """Install completion command."""
 
-    from ai_visualizer.internal.interaction import (
-        CLIManager,
-        MessageType,
-    )
+    LOGGER.info('Running "install-completion" command')
+
+    from interaction_models.settings import MessageType
+
+    from ai_visualizer.internal.interaction import CLIManager
 
     APP.install_completion()
 
-    await CLIManager.print()
     await CLIManager.print(
         _("Completion installed successfully"),
         MessageType.SUCCESS,
     )
+
+    LOGGER.info('"install-completion" command completed successfully')
 
 
 @APP.command(
@@ -65,23 +74,25 @@ async def install_completion() -> None:
 async def show_completion() -> None:
     """Show completion command."""
 
-    from ai_visualizer.internal.interaction import (
-        CLIManager,
-    )
+    LOGGER.info('Running "show-completion" command')
+
+    from ai_visualizer.internal.interaction import CLIManager
 
     completion = APP.generate_completion()
     await CLIManager.print(completion)
+
+    LOGGER.info('"show-completion" command completed successfully')
 
 
 def _validate_lang(type_: Any, value: Any) -> str | None:
     """Validates lang."""
 
-    available_langs: list[str] = asyncio.run(load_available_langs())
+    from langcodes import tag_is_valid
 
-    if value is None or value in available_langs:
+    if value is None or tag_is_valid(value):
         return value
 
-    raise ValueError("Available langs: " + ", ".join(available_langs))
+    raise ValueError("Invalid language")
 
 
 @APP.command(help=_("Changes interface language"))
@@ -96,26 +107,25 @@ async def change_lang(
 ) -> None:
     """Change lang command."""
 
+    LOGGER.info('Running "change-lang" command')
+
+    from interaction_models.settings import MessageType
     from langcodes import Language
 
-    from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.internal.interaction import (
-        CLIManager,
-        MessageType,
-    )
+    from ai_visualizer.application.settings import Settings, SettingsError
+    from ai_visualizer.internal.interaction import CLIManager
 
     global _
 
     try:
-        config = await Config.load()
-    except ConfigError as e:
+        config = await Settings.load()
+    except SettingsError as e:
         await CLIManager.print()
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
     if not lang:
         available_langs: list[str] = await load_available_langs()
-
         lang = await CLIManager.select(
             [
                 (lang, Language.get(lang).language_name())
@@ -128,13 +138,15 @@ async def change_lang(
 
     try:
         await config.save()
-    except ConfigError as e:
+    except SettingsError as e:
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
     _ = await load_translator()
 
     await CLIManager.print(
-        _("Interface language changed successfully"),
+        _("Interface lang changed successfully"),
         MessageType.SUCCESS,
     )
+
+    LOGGER.info('"change-lang" command completed successfully')

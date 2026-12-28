@@ -2,73 +2,109 @@
 
 from __future__ import annotations
 
-from typing import Literal, NotRequired, TypedDict
+from collections.abc import Mapping
+from enum import StrEnum
+from typing import Any
 
-type LLMProviderName = Literal["openai"]
+from pydantic import Field, ValidationError
+from pydantic_ai.settings import ThinkingLevel
 
+from ai_visualizer.internal.models.config import (
+    ConfigBaseUnitBase,
+    ConfigUnitsGroupBase,
+)
 
-class MermaidCorrectionAgentConfig(TypedDict):
-    """
-    Mermaid correction agent configuration.
-    """
-
-    llm_model: NotRequired[str]
-    thinking_level: NotRequired[
-        bool | Literal["minimal", "low", "medium", "high", "xhigh", "max"]
-    ]
-    max_output_tokens: NotRequired[int]
+from .errors import APIError
 
 
-class MermaidGenerationAgentConfig(TypedDict):
-    """
-    Mermaid generation agent configuration.
-    """
-
-    llm_model: NotRequired[str]
-    thinking_level: NotRequired[
-        bool | Literal["minimal", "low", "medium", "high", "xhigh", "max"]
-    ]
-    max_output_tokens: NotRequired[int]
+class ConfigError(APIError):
+    """Configuration error."""
 
 
-class VisualizationAgentConfig(TypedDict):
-    """
-    Visualization agent configuration.
-    """
-
-    llm_model: NotRequired[str]
-    max_output_tokens: NotRequired[int]
+class ConfigLoadingError(ConfigError):
+    """Error: unable to load visualizer config."""
 
 
-class AgentsConfig(TypedDict):
-    """
-    Agents config.
-    """
+class LLMProviderName(StrEnum):
+    """LLM provider name."""
 
-    visualization: NotRequired[VisualizationAgentConfig]
-    mermaid_generation: NotRequired[MermaidGenerationAgentConfig]
-    mermaid_correction: NotRequired[MermaidCorrectionAgentConfig]
+    OPENAI = "openai"
 
 
-class LLMAPIConfig(TypedDict):
-    """
-    LLM API configuration.
-    """
+class AgentConfigBase(ConfigBaseUnitBase):
+    """Agent configuration base."""
 
-    provider: NotRequired[LLMProviderName]
-    base_url: NotRequired[str]
-
-
-class GeneralConfig(TypedDict):
-    """
-    General configuration.
-    """
-
-    llm_api: NotRequired[LLMAPIConfig]
-    agents: NotRequired[AgentsConfig]
+    llm_model: str
+    provider: LLMProviderName = LLMProviderName.OPENAI
+    api_base_url: str = "https://api.openai.com/v1"
+    api_key_name: str = "openai"
 
 
-class VisualizerConfig(GeneralConfig):
-    """
-    Visualizer configuration.
-    """
+class VisualizationAgentConfig(AgentConfigBase):
+    """Visualization agent configuration."""
+
+    llm_model: str = "gpt-6-luna"
+    max_output_tokens: int = 4 * (10**4)
+
+
+class MermaidGenerationAgentConfig(AgentConfigBase):
+    """Mermaid generation agent configuration."""
+
+    llm_model: str = "gpt-6-luna"
+    thinking_level: ThinkingLevel = "low"
+    max_output_tokens: int = 2 * (10**4)
+
+
+class MermaidCorrectionAgentConfig(AgentConfigBase):
+    """Mermaid correction agent configuration."""
+
+    llm_model: str = "gpt-6-luna"
+    thinking_level: ThinkingLevel = "medium"
+    max_output_tokens: int = 2 * (10**4)
+
+
+class AgentsConfig(ConfigUnitsGroupBase):
+    """Agents config."""
+
+    visualization: VisualizationAgentConfig = Field(
+        default_factory=VisualizationAgentConfig
+    )
+    mermaid_generation: MermaidGenerationAgentConfig = Field(
+        default_factory=MermaidGenerationAgentConfig
+    )
+    mermaid_correction: MermaidCorrectionAgentConfig = Field(
+        default_factory=MermaidCorrectionAgentConfig
+    )
+
+    @property
+    def api_key_names(self) -> tuple[str, ...]:
+        """API key names."""
+
+        return tuple(
+            [
+                config.api_key_name
+                for config in (
+                    self.visualization,
+                    self.mermaid_generation,
+                    self.mermaid_correction,
+                )
+            ]
+        )
+
+
+class VisualizerConfig(ConfigUnitsGroupBase):
+    """Visualizer configuration."""
+
+    agents: AgentsConfig = Field(default_factory=AgentsConfig)
+
+    @classmethod
+    def load(
+        cls,
+        config_map: Mapping[Any, Any] | None = None,
+    ) -> VisualizerConfig:
+        """Loads configuration."""
+
+        try:
+            return VisualizerConfig.model_validate(config_map)
+        except ValidationError as e:
+            raise ConfigLoadingError from e

@@ -1,5 +1,5 @@
 """Logger."""
 
-from ..logger import LOGGER as PARENT_LOGGER
+from ...logger import LOGGER as PARENT_LOGGER
 
 LOGGER = PARENT_LOGGER.getChild("output_themes")

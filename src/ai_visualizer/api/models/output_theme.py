@@ -1,19 +1,21 @@
-"""Models."""
+"""Output theme models."""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from collections.abc import Sequence
 from typing import ClassVar
 
 import tinycss2
 from pydantic import BaseModel
 
-from .errors import OutputThemesError
+from .errors import ModelsError
 
 
-class CSSValidationError(OutputThemesError):
-    """Error: invalid css."""
+class OutputThemeModelsError(ModelsError):
+    """Output theme models error."""
+
+
+class CSSValidationError(OutputThemeModelsError):
+    """Error: invalid css theme."""
 
 
 def _parse_css_rules(css: str, target_selector: str) -> str:
@@ -86,10 +88,15 @@ def _parse_css_vars(
     return css_vars
 
 
-class OutputThemeBase(BaseModel, ABC):
-    """Output theme base."""
+def _to_camel(name: str) -> str:
+    parts = name.split("-")
+    return parts[0] + "".join(p.capitalize() for p in parts[1:])
 
-    tag: ClassVar[str]
+
+class OutputTheme(BaseModel):
+    """Output theme."""
+
+    tag: ClassVar[str] = "visualization"
     name: str = ""
     css_style: str = ""
 
@@ -109,39 +116,6 @@ class OutputThemeBase(BaseModel, ABC):
         )
 
         return f"{css_class} {'{'}\n{css_style}\n{'}'}"
-
-
-class ThemeGroupBase(OutputThemeBase, ABC):
-    """Theme base."""
-
-    @abstractmethod
-    def get_subthemes(self) -> Sequence[OutputThemeBase]:
-        """Returns subthemes."""
-
-        raise NotImplementedError
-
-    def get_css(self, parent_tags: list[str] | None = None) -> str:
-        """Returns css."""
-
-        base_css = super().get_css(parent_tags)
-        tags: list[str] = [self.tag, *(parent_tags or [])]
-
-        subthemes_css: list[str] = [
-            subtheme.get_css(tags) for subtheme in self.get_subthemes()
-        ]
-
-        return "\n\n".join(base_css, *subthemes_css)
-
-
-def _to_camel(name: str) -> str:
-    parts = name.split("-")
-    return parts[0] + "".join(p.capitalize() for p in parts[1:])
-
-
-class VisualizationTheme(OutputThemeBase):
-    """Visualization theme."""
-
-    tag: ClassVar[str] = "visualization"
 
     def get_mermaid_theme(self) -> str:
         """Returns mermaid theme."""
@@ -171,10 +145,10 @@ class VisualizationTheme(OutputThemeBase):
         css: str,
         name: str,
         parent_tags: list[str] | None = None,
-    ) -> VisualizationTheme:
+    ) -> OutputTheme:
         """Validates css."""
 
         css_class = cls.get_css_class(parent_tags)
         css_style = _parse_css_rules(css, css_class)
 
-        return VisualizationTheme(name=name, css_style=css_style)
+        return OutputTheme(name=name, css_style=css_style)

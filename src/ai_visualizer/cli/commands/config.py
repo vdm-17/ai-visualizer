@@ -13,9 +13,13 @@ from ai_visualizer.cli.definitions import (
 )
 from ai_visualizer.cli.formatters import HELP_FORMATTER
 
+from .logger import LOGGER as PARENT_LOGGER
+
+LOGGER = PARENT_LOGGER.getChild("config")
+
 APP = App(
     name="config",
-    help=_("Manages configuaration"),
+    help=_("Manages configuration"),
     help_formatter=HELP_FORMATTER,
     help_flags=None,
 )
@@ -29,12 +33,15 @@ APP = App(
 def help() -> None:
     """Help command."""
 
+    LOGGER.info('Running "help" command')
+
     APP.help_print()
+
+    LOGGER.info('"help" command completed successfully')
 
 
 @APP.command(help=_("Generates file with default configuration"))
 async def generate(
-    *,
     output_dir: Annotated[
         Path | None, Parameter(help=_("Path to an output directory"))
     ] = None,
@@ -44,17 +51,21 @@ async def generate(
 ) -> None:
     """Generate command."""
 
-    from ai_visualizer.application.config import Config, ConfigError
+    LOGGER.info('Running "generate" command')
+
+    from interaction_models.settings import MessageType
+
+    from ai_visualizer.application.configs import Configs
+    from ai_visualizer.application.configs.errors import ConfigError
     from ai_visualizer.internal.interaction import (
         CLIManager,
-        MessageType,
     )
 
     output_dir = output_dir or Path()
     output_path = output_dir / f"{output_tag}.toml"
 
     try:
-        await Config.generate_default(output_path)
+        await Configs.generate_default(output_path)
     except ConfigError as e:
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
@@ -67,22 +78,28 @@ async def generate(
         MessageType.SUCCESS,
     )
 
+    LOGGER.info('"generate" command completed succesfully')
 
-@APP.command(help=_("Loads and setups custom configuration"))
+
+@APP.command(help=_("Loads custom configuration"))
 async def load(
-    source_path: Annotated[Path, Parameter(help=_("Path to a config file"))],
+    **source_paths: Annotated[
+        Path, Parameter(help=_("Path to a configuration file"))
+    ],
 ) -> None:
     """Load command."""
 
-    from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.internal.interaction import (
-        CLIManager,
-        MessageType,
-    )
+    LOGGER.info('Running "load" command')
+
+    from interaction_models.settings import MessageType
+
+    from ai_visualizer.application.configs import Configs
+    from ai_visualizer.application.configs.errors import ConfigError
+    from ai_visualizer.internal.interaction import CLIManager
 
     try:
-        config = await Config.load(source_path)
-        await config.save()
+        configs = await Configs.load(**source_paths)
+        await configs.save()
     except ConfigError as e:
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
@@ -90,3 +107,5 @@ async def load(
     await CLIManager.print(
         _("Configuration loaded successfully"), MessageType.SUCCESS
     )
+
+    LOGGER.info('"load" command completed succesfully')

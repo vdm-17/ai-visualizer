@@ -8,7 +8,7 @@ from interaction_models.managers.asynchronous import (
 )
 from interaction_models.settings import MessageType
 
-from ai_visualizer.output_themes.base import VisualizationTheme
+from ai_visualizer.api.models.output_theme import OutputTheme
 from ai_visualizer.settings import (
     OutputFormat,
     RenderingSettings,
@@ -30,7 +30,7 @@ async def input_output_dir(
 
 async def input_settings(
     defaults: RenderingSettings,
-    output_themes_map: dict[str, VisualizationTheme],
+    output_themes_map: dict[str, OutputTheme],
     interaction_manager: type[AsyncInteractionManagerBase],
 ) -> RenderingSettings:
     """Inputs settings."""

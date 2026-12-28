@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from gettext import gettext as _
 from pathlib import Path
 from typing import Literal, overload
 
@@ -13,16 +14,14 @@ from interaction_models.managers.asynchronous import (
 )
 from pydantic import BaseModel, SkipValidation
 
-from ai_visualizer.api import Visualizer
-from ai_visualizer.api.config import VisualizerConfig
-from ai_visualizer.api.credentials import VisualizerCredentials
+from ai_visualizer.api.core import Visualizer
 from ai_visualizer.settings import (
     RenderingSettings,
     VisualizationSettings,
 )
 
 from .cache import Cache
-from .config import Config
+from .configs import Configs
 from .credentials import Credentials
 from .definitions import EnvVariable
 from .errors import VisualizerRunningError
@@ -34,7 +33,7 @@ class Application(BaseModel):
     """Application."""
 
     credentials: Credentials
-    config: Config
+    configs: Configs
     output_themes: OutputThemes
     cache: Cache
     interaction_manager: SkipValidation[type[AsyncInteractionManagerBase]]
@@ -48,16 +47,16 @@ class Application(BaseModel):
 
         LOGGER.debug("Loading application")
 
-        credentials, config, output_themes, cache = await asyncio.gather(
+        credentials, configs, output_themes, cache = await asyncio.gather(
             Credentials.load(),
-            Config.load(),
+            Configs.load(),
             OutputThemes.load(),
             Cache.load(),
         )
 
         app = Application(
             credentials=credentials,
-            config=config,
+            configs=configs,
             output_themes=output_themes,
             cache=cache,
             interaction_manager=interaction_manager,
@@ -67,52 +66,17 @@ class Application(BaseModel):
 
         return app
 
-    def _get_visualizer(self) -> Visualizer:
+    async def _get_visualizer(self, config_name: str) -> Visualizer:
         """Returns visualizer."""
 
-        credentials = VisualizerCredentials(
-            llm_api_key=self.credentials.llm_api_key
-        )
-        config = VisualizerConfig(
-            llm_api={
-                "provider": self.config.llm_api.provider.value,
-                "base_url": self.config.llm_api.base_url,
-            },
-            agents={
-                "visualization": {
-                    "llm_model": self.config.agents.visualization.llm_model,
-                    "max_output_tokens": (
-                        self.config.agents.visualization.max_output_tokens
-                    ),
-                },
-                "mermaid_generation": {
-                    "llm_model": (
-                        self.config.agents.mermaid_generation.llm_model
-                    ),
-                    "thinking_level": (
-                        self.config.agents.mermaid_generation.thinking_level
-                    ),
-                    "max_output_tokens": (
-                        self.config.agents.mermaid_generation.max_output_tokens
-                    ),
-                },
-                "mermaid_correction": {
-                    "llm_model": (
-                        self.config.agents.mermaid_correction.llm_model
-                    ),
-                    "thinking_level": (
-                        self.config.agents.mermaid_correction.thinking_level
-                    ),
-                    "max_output_tokens": (
-                        self.config.agents.mermaid_correction.max_output_tokens
-                    ),
-                },
-            },
+        config = await self.configs.load_visualizer_config(config_name)
+        credentials = await self.credentials.load_visualizer_credentials(
+            config
         )
 
         return Visualizer(
             credentials=credentials,
-            custom_config=config,
+            config=config,
             custom_output_themes=self.output_themes.custom,
             interaction_manager=self.interaction_manager,
         )
@@ -124,6 +88,7 @@ class Application(BaseModel):
         description: str | None = None,
         output_dir: str | os.PathLike[str] | None = None,
         *,
+        config_name: str | None = None,
         visualization_settings: VisualizationSettings | None = None,
         rendering_settings: RenderingSettings | None = None,
         use_cached_visualization: bool = False,
@@ -137,6 +102,7 @@ class Application(BaseModel):
         description: str,
         output_dir: str | os.PathLike[str] | None = None,
         *,
+        config_name: str | None = None,
         visualization_settings: VisualizationSettings | None = None,
         rendering_settings: RenderingSettings | None = None,
         use_cached_visualization: bool = False,
@@ -149,6 +115,7 @@ class Application(BaseModel):
         description: str | None = None,
         output_dir: str | os.PathLike[str] | None = None,
         *,
+        config_name: str | None = None,
         visualization_settings: VisualizationSettings | None = None,
         rendering_settings: RenderingSettings | None = None,
         use_cached_visualization: bool = False,
@@ -169,13 +136,19 @@ class Application(BaseModel):
 
         pydantic_ai.BANNER_ENABLED = False
 
-        visualizer = self._get_visualizer()
-
         if interactive:
+            config_name = await self.interaction_manager.select(
+                [(name, name) for name in self.configs.visualizer_sources],
+                default=config_name,
+                message=_("Select configuration"),
+            )
+
+            visualizer = await self._get_visualizer(config_name)
+
             visualization = await visualizer.visualize(
                 title,
                 description,
-                visualization_settings,
+                settings=visualization_settings,
                 use_cached_visualization=use_cached_visualization,
                 show_progress=verbose,
                 interactive=interactive,
@@ -188,11 +161,18 @@ class Application(BaseModel):
             raise VisualizerRunningError(
                 "Interactive mode is disabled. Description must be specified."
             )
+        elif config_name is None:
+            raise VisualizerRunningError(
+                "Interactive mode is disabled. "
+                "Configuration name must be specified."
+            )
         else:
+            visualizer = await self._get_visualizer(config_name)
+
             visualization = await visualizer.visualize(
                 title,
                 description,
-                visualization_settings,
+                settings=visualization_settings,
                 use_cached_visualization=use_cached_visualization,
                 show_progress=verbose,
                 interactive=interactive,

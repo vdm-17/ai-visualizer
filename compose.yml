@@ -5,19 +5,19 @@ services:
       dockerfile: Dockerfile
       target: production
     secrets:
-      - llm_api_key
+      - credentials
     environment:
-      LLM_API_KEY_FILE: /run/secrets/llm_api_key
-      CONFIG_FILE: /app/config.toml
-      OUTPUT_THEME_DIR: /app/output_themes
-      LOCALE_DIR: /app/locales
+      CREDENTIALS_FILE: /run/secrets/credentials
+      SETTINGS_FILE: /home/app/settings.toml
     volumes:
-      - ${CONFIG_FILE:-./config.toml}:/app/config.toml:ro
-      - ${OUTPUT_THEME_DIR:-./output_themes}:/app/output_themes:ro
-      - ${LOCALE_DIR:-./locales}:/app/locales:ro
+      -  ${SETTINGS_FILE:-./settings.toml}:/home/app/settings.toml:${SETTINGS_OPEN_MODE:-ro}
+      - ./configs:/home/app/configs:rw
+      - ./output_themes:/home/app/output_themes:rw
+      - ./locales:/home/app/locales:rw
+      - ./data:/data:ro
       - ./logs:/home/app/logs:rw
       - ./output:/home/app/output:rw
-      - app-cache:/home/app/cache:rw
+      - app-data:/home/app/data:rw
   test:
     profiles:
       - test
@@ -26,7 +26,7 @@ services:
       dockerfile: Dockerfile
       target: test
     secrets:
-      - test_llm_api_key
+      - test_credentials
     environment:
       LLM_API_KEY_FILE: /run/secrets/test_llm_api_key
     volumes:
@@ -34,9 +34,9 @@ services:
       - ./logs:/home/app/logs:rw
       - ./output:/home/app/output:rw
 secrets:
-  llm_api_key:
-    file: ./secrets/llm_api_key.txt
-  test_llm_api_key:
-    file: ./secrets/test_llm_api_key.txt
+  credentials:
+    file: ./secrets/credentials.yaml
+  test_credentials:
+    file: ./secrets/test_credentials.yaml
 volumes:
-  app-cache:
+  app-data:

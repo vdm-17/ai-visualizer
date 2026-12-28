@@ -11,8 +11,8 @@ repos:
     - id: ruff-format
 - repo: local
   hooks:
-    - id: generate-config
-      name: generate config
+    - id: generate-settings
+      name: generate settings
       language: system
-      entry: uv run scripts/generate_config.py
+      entry: uv run scripts/generate_settings.py
       args: [ --force-error ]

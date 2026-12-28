@@ -5,12 +5,12 @@ from pathlib import Path
 from interaction_models.managers.asynchronous import (
     AsyncInteractionManagerBase,
 )
-from pydantic_ai.providers import Provider as LLMProvider
 
 from ai_visualizer.api.cache import VisualizerCache
-from ai_visualizer.config import AgentsConfig
-from ai_visualizer.models import Visualization
-from ai_visualizer.output_themes.base import VisualizationTheme
+from ai_visualizer.api.config import VisualizerConfig
+from ai_visualizer.api.credentials import VisualizerCredentials
+from ai_visualizer.api.models.output_theme import OutputTheme
+from ai_visualizer.api.models.visualization import Visualization
 from ai_visualizer.settings import (
     OutputFormat,
     RenderingSettings,
@@ -25,11 +25,11 @@ from .visualization import visualize_information
 async def run_visualization(
     title: str | None,
     description: str | None,
-    settings: VisualizationSettings,
     *,
-    agents_config: AgentsConfig,
-    llm_provider: LLMProvider,
+    credentials: VisualizerCredentials,
+    config: VisualizerConfig,
     cache: VisualizerCache | None,
+    settings: VisualizationSettings,
     interaction_manager: type[AsyncInteractionManagerBase],
     use_cached_visualization: bool,
     show_progress: bool,
@@ -40,10 +40,10 @@ async def run_visualization(
     return await visualize_information(
         title,
         description,
-        settings,
-        agents_config=agents_config,
-        llm_provider=llm_provider,
+        credentials=credentials,
+        config=config,
         cache=cache,
+        settings=settings,
         interaction_manager=interaction_manager,
         use_cached_visualization=use_cached_visualization,
         show_progress=show_progress,
@@ -53,9 +53,9 @@ async def run_visualization(
 
 async def run_visualization_rendering(
     visualization: Visualization,
-    settings: RenderingSettings,
     *,
-    output_themes_map: dict[str, VisualizationTheme],
+    settings: RenderingSettings,
+    output_themes_map: dict[str, OutputTheme],
     interaction_manager: type[AsyncInteractionManagerBase],
     interactive: bool,
 ) -> str | bytes:
@@ -63,7 +63,7 @@ async def run_visualization_rendering(
 
     return await render_visualization(
         visualization,
-        settings,
+        settings=settings,
         output_themes_map=output_themes_map,
         interaction_manager=interaction_manager,
         interactive=interactive,

@@ -39,12 +39,12 @@ async def correct_generated_mermaid(
         pass
 
     mermaid_correction_llm_model = get_llm_model(
-        ctx.deps.mermaid_correction_agent_config.llm_model,
-        ctx.deps.llm_provider,
+        ctx.deps.credentials,
+        ctx.deps.config.agents.mermaid_correction,
     )
     mermaid_correction_llm_model_settings = ModelSettings(
-        thinking=ctx.deps.mermaid_correction_agent_config.thinking_level,
-        max_tokens=ctx.deps.mermaid_correction_agent_config.max_output_tokens,
+        thinking=ctx.deps.config.agents.mermaid_correction.thinking_level,
+        max_tokens=ctx.deps.config.agents.mermaid_correction.max_output_tokens,
     )
     mermaid_correction_deps = MermaidCorrectionDependencies(diagram_type)
 

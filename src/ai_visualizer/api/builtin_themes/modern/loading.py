@@ -2,9 +2,9 @@
 
 import aiofiles
 
-from ai_visualizer.output_themes.base import (
+from ai_visualizer.api.models.output_theme import (
     CSSValidationError,
-    VisualizationTheme,
+    OutputTheme,
 )
 from ai_visualizer.settings import BuiltinOutputThemeName
 
@@ -12,7 +12,7 @@ from .definitions import CSS_PATH
 from .errors import ModernThemeLoadingError
 
 
-async def load_modern_theme() -> VisualizationTheme:
+async def load_modern_theme() -> OutputTheme:
     """Loads modern theme."""
 
     try:
@@ -22,7 +22,7 @@ async def load_modern_theme() -> VisualizationTheme:
         raise ModernThemeLoadingError from e
 
     try:
-        return VisualizationTheme.validate_css(
+        return OutputTheme.validate_css(
             _THEME_CSS, BuiltinOutputThemeName.MODERN
         )
     except CSSValidationError as e:

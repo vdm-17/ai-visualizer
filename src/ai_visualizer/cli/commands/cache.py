@@ -10,6 +10,10 @@ from ai_visualizer.cli.definitions import (
 )
 from ai_visualizer.cli.formatters import HELP_FORMATTER
 
+from .logger import LOGGER as PARENT_LOGGER
+
+LOGGER = PARENT_LOGGER.getChild("cache")
+
 APP = App(
     name="cache",
     help=_("Manages cache"),
@@ -26,73 +30,87 @@ APP = App(
 def help() -> None:
     """Help command."""
 
+    LOGGER.info('Running "help" command')
+
     APP.help_print()
+
+    LOGGER.info('"help" command completed successfully')
 
 
 @APP.command(help=_("Enables cache"))
 async def enable() -> None:
     """Enable command."""
 
-    from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.internal.interaction import (
-        CLIManager,
-        MessageType,
-    )
+    LOGGER.info('Running "enable" command')
+
+    from interaction_models.settings import MessageType
+
+    from ai_visualizer.application.settings import Settings, SettingsError
+    from ai_visualizer.internal.interaction import CLIManager
 
     try:
-        config = await Config.load()
-        config.disable_cache = False
+        settings = await Settings.load()
+        settings.cache.enable = True
 
-        await config.save()
-    except ConfigError as e:
+        await settings.save()
+    except SettingsError as e:
+        await CLIManager.print()
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
+    await CLIManager.print()
     await CLIManager.print(
         _("Cache enabled successfully"),
         MessageType.SUCCESS,
     )
+
+    LOGGER.info('"enable" command completed successfully')
 
 
 @APP.command(help=_("Disables cache"))
 async def disable() -> None:
     """Disable command."""
 
-    from ai_visualizer.application.config import Config, ConfigError
-    from ai_visualizer.internal.interaction import (
-        CLIManager,
-        MessageType,
-    )
+    LOGGER.info('Running "disable" command')
+
+    from interaction_models.settings import MessageType
+
+    from ai_visualizer.application.settings import Settings, SettingsError
+    from ai_visualizer.internal.interaction import CLIManager
 
     try:
-        config = await Config.load()
-        config.disable_cache = True
+        settings = await Settings.load()
+        settings.cache.enable = False
 
-        await config.save()
-    except ConfigError as e:
+        await settings.save()
+    except SettingsError as e:
+        await CLIManager.print()
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
+    await CLIManager.print()
     await CLIManager.print(
         _("Cache disabled successfully"),
         MessageType.SUCCESS,
     )
+
+    LOGGER.info('"disable" command completed successfully')
 
 
 @APP.command(help=_("Clears cache"))
 async def clear() -> None:
     """Clear command."""
 
-    from ai_visualizer.application.cache import Cache
-    from ai_visualizer.cache import CacheError
-    from ai_visualizer.internal.interaction import (
-        CLIManager,
-        MessageType,
-    )
+    LOGGER.info('Running "clear" command')
+
+    from interaction_models.settings import MessageType
+
+    from ai_visualizer.application.cache import Cache, CacheClearingError
+    from ai_visualizer.internal.interaction import CLIManager
 
     try:
         await Cache.clear()
-    except CacheError as e:
+    except CacheClearingError as e:
         await CLIManager.print(str(e), MessageType.ERROR)
         raise SystemExit(1)
 
@@ -100,3 +118,5 @@ async def clear() -> None:
         _("Cache cleared successfully"),
         MessageType.SUCCESS,
     )
+
+    LOGGER.info('"clear" command completed successfully')

@@ -6,6 +6,7 @@ from typing import Any, get_args, get_origin
 
 import cyclopts
 import cyclopts.help
+from interaction_models.settings import MessageType
 from rich.console import Console, ConsoleOptions
 from rich.panel import Panel
 from rich.style import Style
@@ -114,7 +115,6 @@ def error_formatter(err: cyclopts.CycloptsError) -> Panel:
 
     match err:
         case cyclopts.ValidationError():
-            print(err)
             title = _("Validation error")
             text = (
                 _("Value") + f" [bold]{err.value}[/bold] " + _("is invalid.")
@@ -207,8 +207,8 @@ def error_formatter(err: cyclopts.CycloptsError) -> Panel:
 
     return Panel(
         text,
-        title=Text(str(title), style=Style(color="bright_red", bold=True)),
+        title=title,
         title_align="left",
-        border_style="bright_red",
+        border_style=MessageType.ERROR,
         padding=(1, 1),
     )

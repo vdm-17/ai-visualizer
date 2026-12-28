@@ -1,4 +1,4 @@
-"""Models."""
+"""Visualization models."""
 
 from pydantic import BaseModel
 

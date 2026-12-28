@@ -1,6 +1,6 @@
 """Errors."""
 
-from ..errors import AIVisualizerError
+from ...errors import AIVisualizerError
 
 
 class OutputThemesError(AIVisualizerError):

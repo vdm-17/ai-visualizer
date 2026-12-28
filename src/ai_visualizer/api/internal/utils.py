@@ -5,13 +5,12 @@ from pathlib import Path
 import aiofiles.os
 import aiofiles.ospath
 from openai import AsyncOpenAI
-from pydantic import SecretStr
 from pydantic_ai.models import Model as LLMModel
 from pydantic_ai.models import infer_model
-from pydantic_ai.providers import Provider as LLMProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
-from ai_visualizer.config import LLMAPIConfig, LLMProviderName
+from ai_visualizer.api.config import AgentConfigBase, LLMProviderName
+from ai_visualizer.api.credentials import VisualizerCredentials
 from ai_visualizer.settings import OutputFormat
 
 from .errors import InternalError
@@ -28,25 +27,25 @@ class OutputPathPreparationError(UtilsError):
     """Error: unable to prepare output path."""
 
 
-def get_llm_provider(
-    api_key: SecretStr,
-    api_config: LLMAPIConfig,
-) -> LLMProvider:
-    """Returns llm provider."""
+def get_llm_model(
+    credentials: VisualizerCredentials,
+    config: AgentConfigBase,
+) -> LLMModel:
+    """Returns llm model."""
 
-    match api_config.provider:
+    api_key = credentials.llm_api_keys[config.api_key_name]
+
+    match config.provider:
         case LLMProviderName.OPENAI:
             openai_client = AsyncOpenAI(
                 api_key=api_key.get_secret_value(),
-                base_url=api_config.base_url,
+                base_url=config.api_base_url,
             )
-            return OpenAIProvider(openai_client=openai_client)
+            provider = OpenAIProvider(openai_client=openai_client)
 
-
-def get_llm_model(model_name: str, provider: LLMProvider) -> LLMModel:
-    """Returns llm model."""
-
-    return infer_model(f"{provider.name}:{model_name}", lambda _: provider)
+    return infer_model(
+        f"{provider.name}:{config.llm_model}", lambda _: provider
+    )
 
 
 async def prepare_output_path(

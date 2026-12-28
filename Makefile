@@ -15,8 +15,8 @@ endif
 	sync-deps
 	check-models
 	sync-models
-	check-config
-	sync-config
+	check-settings
+	sync-settings
 	check-sync
 	sync
 	check-types
@@ -65,15 +65,15 @@ sync-models:
 	@echo "Syncing models..."
 	uv run datamodel-codegen --profile api-config
 
-check-config:
-	@echo "Checking config syncing..."
-	uv run scripts/generate_config.py --check
-sync-config:
-	@echo "Syncing config..."
-	uv run scripts/generate_config.py
+check-settings:
+	@echo "Checking settings syncing..."
+	uv run scripts/generate_settings.py --check
+sync-settings:
+	@echo "Syncing settings..."
+	uv run scripts/generate_settings.py
 
-check-sync: check-deps check-models check-config
-sync: sync-deps sync-models sync-config
+check-sync: check-deps check-models check-settings
+sync: sync-deps sync-models sync-settings
 
 check-types:
 	@echo "Checking static types..."

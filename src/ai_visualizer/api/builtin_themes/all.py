@@ -1,11 +1,11 @@
 """All builtin themes."""
 
-from .base import VisualizationTheme
+from ..models.output_theme import OutputTheme
 from .classic import load_classic_theme
 from .modern import load_modern_theme
 
 
-async def load_builtin_output_themes() -> list[VisualizationTheme]:
+async def load_builtin_output_themes() -> list[OutputTheme]:
     """Loads builtin output themes."""
 
     return [

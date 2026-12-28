@@ -6,10 +6,12 @@ RUN groupadd -g 101 app \
     && install -d -o app -g app /home/app/cache
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    CONFIG_DIR="/home/app/configs" \
+    OUTPUT_THEME_DIR="/home/app/output_themes" \
+    LOCALE_DIR="/home/app/locales" \
     LOG_DIR="/home/app/logs" \
     OUTPUT_DIR="/home/app/output" \
-    CACHE_DIR="/home/app/cache" \
-    TESSDATA_DIR="/home/app/tessdata"
+    CACHE_DIR="/home/app/data/cache"
 USER app
 
 FROM python:3.14.0-slim-trixie AS production-build

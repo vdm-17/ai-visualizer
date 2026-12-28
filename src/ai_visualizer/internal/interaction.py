@@ -2,20 +2,52 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterable, Callable, Sequence
+from collections.abc import (
+    AsyncIterable,
+    Awaitable,
+    Callable,
+    Coroutine,
+    Sequence,
+)
 from gettext import gettext as _
+from inspect import isawaitable
 from pathlib import Path
-from typing import Any, Self, get_type_hints
+from typing import Any, Self, TypeIs, get_args, get_origin, get_type_hints
 
 import questionary
 from interaction_models.settings import MessageType
 from rich.console import Console
+from rich.panel import Panel
 from rich.progress import Progress
 
 from ai_visualizer.definitions import CLI_THEME
 
 CONSOLE = Console(theme=CLI_THEME, tab_size=4)
-ERROR_CONSOLE = Console(stderr=True, theme=CLI_THEME, tab_size=4)
+ERR_CONSOLE = Console(stderr=True, theme=CLI_THEME, tab_size=4)
+
+
+def _get_func_return_type(fn: Callable[..., Any]) -> type | None:
+    """Reutrns function return type."""
+
+    hints = get_type_hints(fn)
+    ret = hints.get("return")
+
+    if ret is None:
+        return None
+
+    if get_origin(ret) is Coroutine:
+        args = get_args(ret)
+        return args[-1] if args else None
+
+    return ret
+
+
+def _is_awaitable[Value](
+    value: Value | Awaitable[Value],
+) -> TypeIs[Awaitable[Value]]:
+    """Checks that value is awaitable."""
+
+    return isawaitable(value)
 
 
 class CLIProgressBar:
@@ -35,7 +67,7 @@ class CLIProgressBar:
         if prefix:
             CONSOLE.print(end=prefix)
 
-        self._progress = Progress(console=ERROR_CONSOLE)
+        self._progress = Progress(console=ERR_CONSOLE)
         self._progress.start()
         self._suffix = suffix
 
@@ -81,6 +113,8 @@ class CLIManager:
         message: str | None = None,
         message_type: MessageType = MessageType.DEFAULT,
         *,
+        message_prefix: str | None = None,
+        message_suffix: str | None = None,
         prefix: str | None = None,
         suffix: str | None = None,
         **kwargs: Any,
@@ -88,19 +122,36 @@ class CLIManager:
         """Prints message."""
 
         message = "" if message is None else message
+        message_prefix = "" if message_prefix is None else message_prefix
+        message_suffix = "" if message_suffix is None else message_suffix
         prefix = "\n" if prefix is None else prefix
         suffix = "\n" if suffix is None else suffix
 
-        message = prefix + message + suffix
+        message = message_prefix + message + message_suffix
 
         if message_type in {MessageType.WARNING, MessageType.ERROR}:
-            ERROR_CONSOLE.print(message, style=message_type, end="")
+            ERR_CONSOLE.print(prefix, end="")
+            ERR_CONSOLE.print(
+                Panel(
+                    message,
+                    title=message_type.capitalize(),
+                    title_align="left",
+                    border_style=message_type,
+                    padding=(1, 1),
+                ),
+                end="",
+            )
+            ERR_CONSOLE.print(suffix, end="")
         else:
             message_style = (
                 message_type if message_type != MessageType.DEFAULT else None
             )
 
-            CONSOLE.print(message, style=message_style, end="")
+            CONSOLE.print(
+                prefix + message + suffix,
+                style=message_style,
+                end="",
+            )
 
     @classmethod
     async def input[Value](
@@ -109,7 +160,7 @@ class CLIManager:
         *,
         default: Value | None = None,
         is_password: bool = False,
-        validator: Callable[[str], Value] = lambda v: v,
+        validator: Callable[[str], Value | Awaitable[Value]] = lambda v: v,
         message_prefix: str | None = None,
         message_suffix: str | None = None,
         prefix: str | None = None,
@@ -124,34 +175,47 @@ class CLIManager:
         prefix = "\n" if prefix is None else prefix
         suffix = "" if suffix is None else suffix
 
-        message = message_prefix + message + message_suffix
+        message = message_prefix + message
+
+        if default is not None:
+            message += f" ({default})"
+
+        message += message_suffix
 
         if is_password:
-            question = questionary.password(
-                message,
-            )
-        elif (
-            validator is Path
-            or get_type_hints(validator).get("return") is Path
-        ):
+            question = questionary.password(message)
+        elif validator is Path or _get_func_return_type(validator) is Path:
             question = questionary.path(message)
         else:
-            question = questionary.text(
-                message,
-            )
+            question = questionary.text(message)
 
         if prefix:
             await cls.print(prefix=prefix, suffix="")
 
         while True:
-            answer_input = await question.ask_async(patch_stdout=True)
+            answer_input = await question.ask_async(
+                patch_stdout=True, kbi_msg=""
+            )
 
-            if not answer_input and default is not None:
-                return default
+            if answer_input is None:
+                raise KeyboardInterrupt
+
+            if default is not None:
+                if not answer_input:
+                    return default
+                if isinstance(answer_input, Path) and str(answer_input) == ".":
+                    return default
 
             try:
-                answer = validator(answer_input)
-            except Exception as e:  # noqa: BLE001
+                answer = validator(str(answer_input))
+
+                if _is_awaitable(answer):
+                    answer = await answer
+
+            except Exception as e:
+                if isinstance(e, KeyboardInterrupt):
+                    raise
+
                 if validator is int:
                     message = _("Please, enter valid integer number")
                 elif validator is Path:

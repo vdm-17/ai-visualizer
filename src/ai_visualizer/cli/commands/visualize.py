@@ -84,7 +84,7 @@ async def visualize(
 ) -> None:
     """Visualize command."""
 
-    from ai_visualizer.application import Application
+    from ai_visualizer.application.core import Application
     from ai_visualizer.errors import AIVisualizerError
     from ai_visualizer.internal.interaction import (
         CLIManager,

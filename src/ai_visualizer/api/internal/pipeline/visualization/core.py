@@ -5,16 +5,16 @@ from interaction_models.managers.asynchronous import (
 )
 from pydantic import ValidationError
 from pydantic_ai import AgentRunError
-from pydantic_ai.providers import Provider as LLMProvider
 
 from ai_visualizer.api.cache import VisualizerCache
+from ai_visualizer.api.config import VisualizerConfig
+from ai_visualizer.api.credentials import VisualizerCredentials
 from ai_visualizer.api.internal.agents.visualization import (
     VISUALIZATION_AGENT,
     VisualizationDependencies,
 )
 from ai_visualizer.api.internal.utils import get_llm_model
-from ai_visualizer.config import AgentsConfig
-from ai_visualizer.models import Visualization
+from ai_visualizer.api.models.visualization import Visualization
 from ai_visualizer.settings import VisualizationSettings
 
 from .errors import VisualizationError
@@ -31,8 +31,8 @@ async def visualize_information(
     description: str | None,
     settings: VisualizationSettings,
     *,
-    agents_config: AgentsConfig,
-    llm_provider: LLMProvider,
+    credentials: VisualizerCredentials,
+    config: VisualizerConfig,
     cache: VisualizerCache | None,
     interaction_manager: type[AsyncInteractionManagerBase],
     use_cached_visualization: bool,
@@ -67,16 +67,14 @@ async def visualize_information(
 
     if not visualization:
         visualization_llm_model = get_llm_model(
-            agents_config.visualization.llm_model,
-            llm_provider,
+            credentials, config.agents.visualization
         )
         visualization_deps = VisualizationDependencies(
             quality=settings.quality,
             lang=settings.lang,
             title=title,
-            mermaid_generation_agent_config=agents_config.mermaid_generation,
-            mermaid_correction_agent_config=agents_config.mermaid_correction,
-            llm_provider=llm_provider,
+            credentials=credentials,
+            config=config,
             interaction_manager=interaction_manager,
             show_progress=show_progress,
         )

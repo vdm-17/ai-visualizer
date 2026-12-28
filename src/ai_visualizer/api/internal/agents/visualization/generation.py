@@ -6,7 +6,7 @@ from pydantic_ai import ModelSettings, RunContext
 
 from ai_visualizer.api.internal.settings import MermaidDiagramType
 from ai_visualizer.api.internal.utils import get_llm_model
-from ai_visualizer.models import Visualization
+from ai_visualizer.api.models.visualization import Visualization
 
 from ..mermaid_generation import (
     MERMAID_GENERATION_AGENT,
@@ -33,19 +33,19 @@ async def generate_visualization(
     mermaid_generation_deps = MermaidGenerationDependencies(
         lang=ctx.deps.lang,
         diagram_type=diagram_type,
-        mermaid_correction_agent_config=ctx.deps.mermaid_correction_agent_config,
-        llm_provider=ctx.deps.llm_provider,
+        credentials=ctx.deps.credentials,
+        config=ctx.deps.config,
         interaction_manager=ctx.deps.interaction_manager,
         show_progress=ctx.deps.show_progress,
     )
 
     mermaid_generation_llm_model = get_llm_model(
-        ctx.deps.mermaid_generation_agent_config.llm_model,
-        ctx.deps.llm_provider,
+        ctx.deps.credentials,
+        ctx.deps.config.agents.mermaid_generation,
     )
     mermaid_generation_llm_model_settings = ModelSettings(
-        thinking=ctx.deps.mermaid_generation_agent_config.thinking_level,
-        max_tokens=ctx.deps.mermaid_generation_agent_config.max_output_tokens,
+        thinking=ctx.deps.config.agents.mermaid_generation.thinking_level,
+        max_tokens=ctx.deps.config.agents.mermaid_generation.max_output_tokens,
     )
 
     if ctx.deps.show_progress:

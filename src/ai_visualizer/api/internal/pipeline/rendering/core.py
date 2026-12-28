@@ -5,8 +5,8 @@ from interaction_models.managers.asynchronous import (
     AsyncInteractionManagerBase,
 )
 
-from ai_visualizer.models import Visualization
-from ai_visualizer.output_themes.base import VisualizationTheme
+from ai_visualizer.api.models.output_theme import OutputTheme
+from ai_visualizer.api.models.visualization import Visualization
 from ai_visualizer.settings import RenderingSettings
 
 from .dispatcher import run_method_dispatcher
@@ -19,7 +19,7 @@ async def render_visualization(
     visualization: Visualization,
     settings: RenderingSettings,
     *,
-    output_themes_map: dict[str, VisualizationTheme],
+    output_themes_map: dict[str, OutputTheme],
     interaction_manager: type[AsyncInteractionManagerBase],
     interactive: bool,
 ) -> str | bytes:

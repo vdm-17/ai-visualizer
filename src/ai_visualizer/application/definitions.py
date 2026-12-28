@@ -9,11 +9,11 @@ from platformdirs import PlatformDirs
 class EnvVariable(StrEnum):
     """Environment variable."""
 
-    LLM_API_KEY = "LLM_API_KEY"
-    LLM_API_KEY_FILE = "LLM_API_KEY_FILE"
+    CREDENTIALS_FILE = "CREDENTIALS_FILE"
     LOG_DIR = "LOG_DIR"
-    CONFIG_FILE = "CONFIG_FILE"
-    OUTPUT_THEME_DIR = "THEME_DIR"
+    SETTINGS_FILE = "SETTINGS_FILE"
+    CONFIG_DIR = "CONFIG_DIR"
+    OUTPUT_THEME_DIR = "OUTPUT_THEME_DIR"
     LOCALE_DIR = "LOCALE_DIR"
     OUTPUT_DIR = "OUTPUT_DIR"
     CACHE_DIR = "CACHE_DIR"

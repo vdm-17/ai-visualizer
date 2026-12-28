@@ -10,9 +10,9 @@ import aiofiles.os
 import aiofiles.ospath
 from pydantic import BaseModel
 
+from ai_visualizer.api.builtin_themes.all import load_builtin_output_themes
+from ai_visualizer.api.models.output_theme import OutputTheme
 from ai_visualizer.application.definitions import APP_DIRS, EnvVariable
-from ai_visualizer.output_themes.all import load_builtin_output_themes
-from ai_visualizer.output_themes.base import VisualizationTheme
 
 from .errors import ApplicationError
 from .logger import LOGGER as PARENT_LOGGER
@@ -44,14 +44,14 @@ def _get_source_dir() -> Path:
 class OutputThemes(BaseModel):
     """Output themes."""
 
-    builtin: list[VisualizationTheme] | None = None
-    custom: list[VisualizationTheme] | None = None
+    builtin: list[OutputTheme] | None = None
+    custom: list[OutputTheme] | None = None
 
     @property
-    def all(self) -> list[VisualizationTheme]:
+    def all(self) -> list[OutputTheme]:
         """Returns all themes."""
 
-        themes: list[VisualizationTheme] = []
+        themes: list[OutputTheme] = []
 
         if self.builtin:
             themes += self.builtin
@@ -84,10 +84,8 @@ class OutputThemes(BaseModel):
             except OSError as e:
                 raise ThemesLoadingError from e
 
-        builtin_themes: list[
-            VisualizationTheme
-        ] = await load_builtin_output_themes()
-        custom_themes: list[VisualizationTheme] = []
+        builtin_themes: list[OutputTheme] = await load_builtin_output_themes()
+        custom_themes: list[OutputTheme] = []
 
         for entry in source_paths:
             if entry.is_dir() or entry.suffix != ".css":
@@ -102,7 +100,7 @@ class OutputThemes(BaseModel):
                 raise ThemesLoadingError from e
 
             custom_themes.append(
-                VisualizationTheme.validate_css(theme_css, theme_name)
+                OutputTheme.validate_css(theme_css, theme_name)
             )
 
         themes = OutputThemes(builtin=builtin_themes, custom=custom_themes)
