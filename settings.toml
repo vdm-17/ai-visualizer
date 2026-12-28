@@ -1,0 +1,5 @@
+[interface]
+lang = "eng"
+
+[cache]
+enable = true
