@@ -13,7 +13,7 @@ class MermaidCorrectionAgentConfigDict(TypedDict):
     """
 
     llm_model: NotRequired[str]
-    provider: NotRequired[LLMProviderNameDict]
+    llm_provider: NotRequired[LLMProviderNameDict]
     api_base_url: NotRequired[str]
     api_key_name: NotRequired[str]
     thinking_level: NotRequired[
@@ -28,7 +28,7 @@ class MermaidGenerationAgentConfigDict(TypedDict):
     """
 
     llm_model: NotRequired[str]
-    provider: NotRequired[LLMProviderNameDict]
+    llm_provider: NotRequired[LLMProviderNameDict]
     api_base_url: NotRequired[str]
     api_key_name: NotRequired[str]
     thinking_level: NotRequired[
@@ -43,7 +43,7 @@ class VisualizationAgentConfigDict(TypedDict):
     """
 
     llm_model: NotRequired[str]
-    provider: NotRequired[LLMProviderNameDict]
+    llm_provider: NotRequired[LLMProviderNameDict]
     api_base_url: NotRequired[str]
     api_key_name: NotRequired[str]
     max_output_tokens: NotRequired[int]
