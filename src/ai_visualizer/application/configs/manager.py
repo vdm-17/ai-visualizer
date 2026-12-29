@@ -58,9 +58,12 @@ class Configs(BaseModel):
                 entry = Path(entry)
                 if (
                     await aiofiles.ospath.isfile(entry)
-                    and entry.suffix == "toml"
+                    and entry.suffix == ".toml"
                 ):
-                    visualizer_custom_sources[entry.name] = entry
+                    visualizer_config_name = entry.name.removesuffix(
+                        entry.suffix
+                    )
+                    visualizer_custom_sources[visualizer_config_name] = entry
         except OSError as e:
             raise ConfigLoadingError from e
 

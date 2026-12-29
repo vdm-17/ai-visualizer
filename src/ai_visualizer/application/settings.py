@@ -7,6 +7,8 @@ import tomllib
 from pathlib import Path
 
 import aiofiles
+import aiofiles.os
+import aiofiles.ospath
 import tomli_w
 from pydantic import (
     BaseModel,
@@ -46,10 +48,10 @@ def _get_source_path() -> Path:
     )
 
 
-class InterfaceSettings(BaseModel):
-    """Interface settings."""
+class VisualizerSettings(BaseModel):
+    """Visualizer settings."""
 
-    lang: str = "eng"
+    default_config_name: str = "medium-cost"
 
 
 class CacheSettings(BaseModel):
@@ -58,11 +60,18 @@ class CacheSettings(BaseModel):
     enable: bool = True
 
 
+class InterfaceSettings(BaseModel):
+    """Interface settings."""
+
+    lang: str = "eng"
+
+
 class Settings(BaseModel):
     """Settings."""
 
-    interface: InterfaceSettings = Field(default_factory=InterfaceSettings)
+    visualizer: VisualizerSettings = Field(default_factory=VisualizerSettings)
     cache: CacheSettings = Field(default_factory=CacheSettings)
+    interface: InterfaceSettings = Field(default_factory=InterfaceSettings)
 
     @classmethod
     async def load(
@@ -76,11 +85,12 @@ class Settings(BaseModel):
         if not source_path:
             source_path = _get_source_path()
 
-        if source_path.exists() and source_path.is_file():
+        if await aiofiles.ospath.exists(
+            source_path
+        ) and await aiofiles.ospath.isfile(source_path):
             try:
                 async with aiofiles.open(source_path, encoding="utf-8") as f:
-                    settings_toml = await f.read()
-                    settings_map = tomllib.loads(settings_toml)
+                    settings_map = tomllib.loads(await f.read())
             except (OSError, tomllib.TOMLDecodeError) as e:
                 raise SettingsLoadingError from e
 
@@ -121,7 +131,7 @@ class Settings(BaseModel):
         settings_toml = self.to_toml()
 
         try:
-            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+            await aiofiles.os.makedirs(output_path.parent, exist_ok=True)
 
             async with aiofiles.open(output_path, "w", encoding="utf-8") as f:
                 await f.write(settings_toml)

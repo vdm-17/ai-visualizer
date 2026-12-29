@@ -10,7 +10,7 @@ from ai_visualizer.application.definitions import (
 )
 from ai_visualizer.application.i18n import configure_locale
 from ai_visualizer.application.logger import configure_loggers
-from ai_visualizer.internal.interaction import CONSOLE, ERROR_CONSOLE
+from ai_visualizer.internal.interaction import CONSOLE, ERR_CONSOLE
 
 from .definitions import (
     DEFAULT_ARGS_GROUP,
@@ -47,7 +47,7 @@ def main() -> None:
         version_flags=None,
         help_flags=None,
         console=CONSOLE,
-        error_console=ERROR_CONSOLE,
+        error_console=ERR_CONSOLE,
     )
 
     for command in COMMANDS:

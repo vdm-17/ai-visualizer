@@ -1,5 +1,8 @@
-[interface]
-lang = "eng"
+[visualizer]
+default_config_name = "medium-cost"
 
 [cache]
 enable = true
+
+[interface]
+lang = "eng"

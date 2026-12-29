@@ -27,12 +27,14 @@ from .definitions import EnvVariable
 from .errors import VisualizerRunningError
 from .logger import LOGGER
 from .output_themes import OutputThemes
+from .settings import Settings
 
 
 class Application(BaseModel):
     """Application."""
 
     credentials: Credentials
+    settings: Settings
     configs: Configs
     output_themes: OutputThemes
     cache: Cache
@@ -47,8 +49,15 @@ class Application(BaseModel):
 
         LOGGER.debug("Loading application")
 
-        credentials, configs, output_themes, cache = await asyncio.gather(
+        (
+            credentials,
+            settings,
+            configs,
+            output_themes,
+            cache,
+        ) = await asyncio.gather(
             Credentials.load(),
+            Settings.load(),
             Configs.load(),
             OutputThemes.load(),
             Cache.load(),
@@ -56,6 +65,7 @@ class Application(BaseModel):
 
         app = Application(
             credentials=credentials,
+            settings=settings,
             configs=configs,
             output_themes=output_themes,
             cache=cache,
@@ -129,10 +139,9 @@ class Application(BaseModel):
         if not output_dir:
             output_dir = os.getenv(EnvVariable.OUTPUT_DIR)
 
-        if output_dir is None:
-            output_dir = Path()
-        else:
-            output_dir = Path(output_dir)
+        config_name = (
+            config_name or self.settings.visualizer.default_config_name
+        )
 
         pydantic_ai.BANNER_ENABLED = False
 
@@ -153,6 +162,13 @@ class Application(BaseModel):
                 show_progress=verbose,
                 interactive=interactive,
             )
+            output_path = await visualizer.save_visualization(
+                visualization,
+                output_dir,
+                rendering_settings=rendering_settings,
+                show_progress=verbose,
+                interactive=interactive,
+            )
         elif title is None:
             raise VisualizerRunningError(
                 "Interactive mode is disabled. Title must be specified."
@@ -161,10 +177,10 @@ class Application(BaseModel):
             raise VisualizerRunningError(
                 "Interactive mode is disabled. Description must be specified."
             )
-        elif config_name is None:
+        elif output_dir is None:
             raise VisualizerRunningError(
                 "Interactive mode is disabled. "
-                "Configuration name must be specified."
+                "Output directory must be specified."
             )
         else:
             visualizer = await self._get_visualizer(config_name)
@@ -177,13 +193,13 @@ class Application(BaseModel):
                 show_progress=verbose,
                 interactive=interactive,
             )
-
-        output_path = await visualizer.save_visualization(
-            visualization,
-            output_dir,
-            rendering_settings=rendering_settings,
-            show_progress=verbose,
-        )
+            output_path = await visualizer.save_visualization(
+                visualization,
+                output_dir,
+                rendering_settings=rendering_settings,
+                show_progress=verbose,
+                interactive=interactive,
+            )
 
         LOGGER.debug("Visualizer running completed successfully")
 

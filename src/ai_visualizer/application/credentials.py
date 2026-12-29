@@ -58,7 +58,7 @@ def _load_value(
     env_name: str,
     username: str,
     service_name: str,
-) -> SecretStr:
+) -> SecretStr | None:
     """Loads value."""
 
     value = os.getenv(env_name)
@@ -71,9 +71,6 @@ def _load_value(
             value = None
 
         value = None if value is None else SecretStr(value)
-
-    if not value:
-        raise CredentialsLoadingError
 
     return value
 

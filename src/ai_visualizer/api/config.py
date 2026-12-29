@@ -35,7 +35,7 @@ class AgentConfigBase(ConfigBaseUnitBase):
     """Agent configuration base."""
 
     llm_model: str
-    provider: LLMProviderName = LLMProviderName.OPENAI
+    llm_provider: LLMProviderName = LLMProviderName.OPENAI
     api_base_url: str = "https://api.openai.com/v1"
     api_key_name: str = "openai"
 
@@ -77,19 +77,17 @@ class AgentsConfig(ConfigUnitsGroupBase):
     )
 
     @property
-    def api_key_names(self) -> tuple[str, ...]:
+    def api_key_names(self) -> set[str]:
         """API key names."""
 
-        return tuple(
-            [
-                config.api_key_name
-                for config in (
-                    self.visualization,
-                    self.mermaid_generation,
-                    self.mermaid_correction,
-                )
-            ]
-        )
+        return {
+            config.api_key_name
+            for config in (
+                self.visualization,
+                self.mermaid_generation,
+                self.mermaid_correction,
+            )
+        }
 
 
 class VisualizerConfig(ConfigUnitsGroupBase):
