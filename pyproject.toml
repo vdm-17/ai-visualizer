@@ -83,6 +83,7 @@ output = "src/ai_visualizer/api/dictconfig.py"
 output-model-type = "typing.TypedDict"
 class_name_suffix = "Dict"
 custom_file_header = "\"\"\"Configuration.\"\"\""
+no-alias = true
 
 [tool.babel]
 [[tool.babel.mappings]]

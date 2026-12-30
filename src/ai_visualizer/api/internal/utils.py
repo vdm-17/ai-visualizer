@@ -35,7 +35,7 @@ def get_llm_model(
 
     api_key = credentials.llm_api_keys[config.api_key_name]
 
-    match config.provider:
+    match config.llm_provider:
         case LLMProviderName.OPENAI:
             openai_client = AsyncOpenAI(
                 api_key=api_key.get_secret_value(),
